@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  /* Tipografía con carácter */
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Geist", ui-sans-serif, system-ui, sans-serif;
+
+  /* Fondo crema/arena cálido */
+  --color-canvas: #fdfbf7;
+  --color-sand: #f9f6f0;
+  --color-sand-deep: #efeae1;
+
+  /* Carbón cálido */
+  --color-ink: #1c2421;
+  --color-muted: #5c6660;
+  --color-line: #e6e1da;
+
+  /* Verde bosque / oliva profundo (acción) */
+  --color-forest: #2d4a3e;
+  --color-forest-deep: #233b31;
+  --color-forest-soft: #e7ede8;
+  --color-forest-tint: #f1f4f0;
+  --color-forest-mist: #c9d6cd;
+
+  /* Terracota cálido (acento) */
+  --color-terracotta: #c87a53;
+  --color-terracotta-deep: #a85f3d;
+
+  /* Ámbar/arena para avisos */
+  --color-warm: #fbf3e9;
+  --color-warm-line: #ebdcc9;
+
+  /* Ladrillo para errores / emergencias */
+  --color-brick: #b54a3a;
+  --color-brick-deep: #993b2d;
+  --color-brick-soft: #f7e9e5;
+  --color-brick-line: #ead3cd;
+
+  /* Semantic UI tokens */
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f7f8f6;
+  --color-surface-muted: #eef2ee;
+  --color-primary: #24513f;
+  --color-primary-hover: #183d2f;
+  --color-primary-contrast: #ffffff;
+  --color-accent: #d66d43;
+  --color-focus: #2d8060;
+
+  /* Sombras ambientales muy difuminadas */
+  --shadow-ambient: 0 8px 30px rgb(28 36 33 / 0.06);
+  --shadow-lift: 0 18px 45px rgb(28 36 33 / 0.09);
+  --shadow-card: 0 2px 10px rgb(28 36 33 / 0.05), 0 1px 2px rgb(28 36 33 / 0.04);
+}

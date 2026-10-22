@@ -1,0 +1,121 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap");
+
+:root {
+  --brand: var(--color-forest);
+  --brand-strong: var(--color-forest);
+  --brand-deep: var(--color-forest-deep);
+  --brand-soft: var(--color-forest-soft);
+  --brand-tint: var(--color-forest-tint);
+
+  --ink: var(--color-ink);
+  --muted: var(--color-muted);
+  --line: var(--color-line);
+  --paper: #ffffff;
+  --canvas: var(--color-canvas);
+
+  --warm: var(--color-warm);
+  --amber: var(--color-terracotta);
+  --coral: var(--color-brick);
+  --coral-strong: var(--color-brick-deep);
+  --focus-ring: rgb(45 74 62 / 28%);
+
+  /* Compatibilidad con nombres previos */
+  --mint: var(--color-canvas);
+  --deep: var(--color-forest-deep);
+  --emerald: var(--color-forest);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--ink);
+  background: var(--canvas);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::placeholder {
+  opacity: 1;
+}
+
+@media (min-width: 1024px) {
+  body {
+    background-image: linear-gradient(to bottom, rgb(247 248 246 / 0.7), transparent 24rem);
+  }
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Foco visible y consistente para navegación por teclado */
+:where(button, a, input, textarea):focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+input,
+textarea {
+  border-color: var(--line);
+  color: var(--ink);
+  background: #fff;
+}
+
+.auth-field-input {
+  outline: 0;
+  box-shadow: none;
+}
+
+.auth-field-input:focus,
+.auth-field-input:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+
+::selection {
+  background: var(--color-forest-soft);
+  color: var(--color-forest-deep);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

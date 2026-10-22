@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CIUDADANO
+  RESCATISTA
+  FUNDACION
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVO
+  PENDIENTE_VERIFICACION
+}
+
+enum VerificationStatus {
+  VERIFICADO
+  POR_VERIFICAR
+  DESCARTADO
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  passwordHash String?       @map("password_hash")
+  name         String
+  role         Role          @default(CIUDADANO)
+  status       AccountStatus @default(ACTIVO)
+  phone        String?
+  coverageZone String?       @map("coverage_zone")
+  authProvider String        @default("LOCAL") @map("auth_provider")
+  rememberMe   Boolean       @default(false) @map("remember_me")
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  @@map("users")
+}
+
+model Report {
+  id                 String             @id @default(uuid())
+  photoUrl           String             @map("photo_url")
+  isAnimalDetected   Boolean            @default(true) @map("is_animal_detected")
+  confidenceScore    Float              @default(1.0) @map("confidence_score")
+  detectedLabel      String?            @map("detected_label")
+  verificationStatus VerificationStatus @default(VERIFICADO) @map("verification_status")
+  discardReason      String?            @map("discard_reason")
+  description        String?
+  status             String             @default("REPORTADO")
+  createdAt          DateTime           @default(now()) @map("created_at")
+
+  @@map("reports")
+}

@@ -1,0 +1,18 @@
+node_modules
+
+# Entorno (secretos: JWT, DATABASE_URL, etc.)
+.env
+.env.*
+!.env.example
+
+# Build
+dist
+dev-dist
+
+# Subidas de fotos
+uploads
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log
