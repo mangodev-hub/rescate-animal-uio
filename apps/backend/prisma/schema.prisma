@@ -1,9 +1,17 @@
+// Cliente tipado de la base de Supabase.
+//
+// El esquema (tablas, triggers, RLS, bucket) se gestiona con las migraciones SQL de
+// `supabase/migrations/` en la raíz del repositorio, NO con `prisma migrate`.
+// Este archivo refleja ese esquema para que `prisma generate` produzca el cliente.
+// Si cambias la base, actualiza ambos lados (o usa `pnpm prisma db pull`).
+
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
+  // Supavisor en modo sesión (IPv4), puerto 5432. Ver .env.example.
   url      = env("DATABASE_URL")
 }
 
@@ -25,33 +33,119 @@ enum VerificationStatus {
   DESCARTADO
 }
 
-model User {
-  id           String        @id @default(uuid())
-  email        String        @unique
-  passwordHash String?       @map("password_hash")
-  name         String
-  role         Role          @default(CIUDADANO)
-  status       AccountStatus @default(ACTIVO)
-  phone        String?
-  coverageZone String?       @map("coverage_zone")
-  authProvider String        @default("LOCAL") @map("auth_provider")
-  rememberMe   Boolean       @default(false) @map("remember_me")
-  createdAt    DateTime      @default(now()) @map("created_at")
+// RF05 (HU05): nivel de gravedad observado por el ciudadano («¿Cómo se ve?»).
+enum Severity {
+  ESTABLE
+  NECESITA_AYUDA
+  URGENTE
+}
 
+// RF01: perfil de cada cuenta de Supabase Auth (id = auth.users.id). Lo crea el trigger
+// `on_auth_user_created_huellas`; la contraseña y la verificación de correo viven en Supabase Auth.
+model User {
+  id               String        @id @db.Uuid
+  email            String?       @unique
+  name             String        @default("")
+  role             Role          @default(CIUDADANO)
+  status           AccountStatus @default(ACTIVO)
+  phone            String?
+  coverageZone     String?       @map("coverage_zone")
+  authProvider     String        @default("email") @map("auth_provider")
+  isAnonymous      Boolean       @default(false) @map("is_anonymous")
+  emailConfirmedAt DateTime?     @map("email_confirmed_at")
+  profileCompleted Boolean       @default(false) @map("profile_completed")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @default(now()) @updatedAt @map("updated_at")
+  reports          Report[]
+  notes            ReportNote[]
+  photoUploads     PhotoUpload[]
+
+  @@index([role, status])
   @@map("users")
 }
 
 model Report {
   id                 String             @id @default(uuid())
-  photoUrl           String             @map("photo_url")
+  // RF07 (HU07): código alfanumérico público, único, de 8 a 10 caracteres.
+  trackingCode       String             @unique @map("tracking_code")
+  // Una foto subida genera como máximo un reporte (idempotencia ante doble envío).
+  photoUrl           String             @unique @map("photo_url")
   isAnimalDetected   Boolean            @default(true) @map("is_animal_detected")
   confidenceScore    Float              @default(1.0) @map("confidence_score")
   detectedLabel      String?            @map("detected_label")
   verificationStatus VerificationStatus @default(VERIFICADO) @map("verification_status")
   discardReason      String?            @map("discard_reason")
   description        String?
+  // Ciclo de vida: REPORTADO → EN_RUTA → RESCATADO → CERRADO (además CANCELADO / DESCARTADO).
   status             String             @default("REPORTADO")
   createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @default(now()) @updatedAt @map("updated_at")
 
+  latitude  Float?
+  longitude Float?
+  sector    String?
+  // RF04/RF06: punto PostGIS calculado por la base (columna GENERATED ... STORED, índice GIST).
+  // Solo lectura: Prisma no lo selecciona; se usa en SQL crudo (PrismaDuplicateDetectionAdapter).
+  location  Unsupported("geography(Point, 4326)")?
+
+  // RF05 (HU05)
+  severity   Severity?
+  conditions String[]  @default([])
+
+  // RF06 (HU06): reportes asociados a un caso principal. El trigger
+  // `refresh_linked_reports_count` mantiene `linked_reports_count`.
+  parentReportId     String?  @map("parent_report_id")
+  parentReport       Report?  @relation("LinkedReports", fields: [parentReportId], references: [id])
+  linkedReports      Report[] @relation("LinkedReports")
+  linkedReportsCount Int      @default(0) @map("linked_reports_count")
+
+  userId String? @map("user_id") @db.Uuid
+  user   User?   @relation(fields: [userId], references: [id])
+
+  notes        ReportNote[]
+  photoUploads PhotoUpload[]
+
+  @@index([createdAt])
+  @@index([userId])
+  @@index([parentReportId])
   @@map("reports")
+}
+
+// RF08 (HU08): bitácora pública de atención del rescatista.
+model ReportNote {
+  id        String   @id @default(uuid())
+  reportId  String   @map("report_id")
+  report    Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  authorId  String?  @map("author_id") @db.Uuid
+  author    User?    @relation(fields: [authorId], references: [id])
+  status    String
+  note      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([reportId, createdAt])
+  @@map("report_notes")
+}
+
+// RF02/RF03: foto subida a Supabase Storage con el resultado de la IA. Permite que el
+// servidor (y no el cliente) decida `verificationStatus`, limitar las subidas pendientes
+// por persona y borrar las fotos que nunca llegaron a un reporte.
+model PhotoUpload {
+  id               String    @id @default(uuid())
+  photoUrl         String    @unique @map("photo_url")
+  storagePath      String    @map("storage_path")
+  // 'user:<uuid>' (sesión normal o anónima) o 'ip:<sha256>' (sin sesión).
+  uploaderKey      String    @map("uploader_key")
+  uploaderId       String?   @map("uploader_id") @db.Uuid
+  uploader         User?     @relation(fields: [uploaderId], references: [id])
+  isAnimalDetected Boolean   @map("is_animal_detected")
+  confidence       Float
+  detectedLabel    String    @map("detected_label")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  expiresAt        DateTime  @map("expires_at")
+  consumedAt       DateTime? @map("consumed_at")
+  reportId         String?   @map("report_id")
+  report           Report?   @relation(fields: [reportId], references: [id])
+
+  @@index([uploaderKey, createdAt])
+  @@map("photo_uploads")
 }

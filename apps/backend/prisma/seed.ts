@@ -1,54 +1,129 @@
-import { PrismaClient } from '@prisma/client';
-import bcrypt from 'bcrypt';
+// Crea cuentas de prueba y la cuenta ADMIN en Supabase Auth (ya confirmadas, sin enviar
+// correos) y ajusta su perfil en public.users. Requiere SUPABASE_URL y SUPABASE_SECRET_KEY.
+//
+//   pnpm seed
+import "dotenv/config";
+import { PrismaClient, type AccountStatus, type Role } from "@prisma/client";
+import { createClient } from "@supabase/supabase-js";
 
+const url = process.env.SUPABASE_URL?.trim();
+const secretKey = process.env.SUPABASE_SECRET_KEY?.trim();
+if (!url || !secretKey) {
+  throw new Error("Define SUPABASE_URL y SUPABASE_SECRET_KEY en .env antes de ejecutar el seed.");
+}
+
+const supabase = createClient(url, secretKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
 const prisma = new PrismaClient();
 
+interface SeedAccount {
+  email: string;
+  password: string;
+  name: string;
+  role: Role;
+  status: AccountStatus;
+  phone?: string;
+  coverageZone?: string;
+}
+
+/** Crea la cuenta (o actualiza su contraseña si ya existía) y fija rol y estado. */
+async function upsertAccount(account: SeedAccount) {
+  const email = account.email.trim().toLowerCase();
+  let id: string;
+
+  const created = await supabase.auth.admin.createUser({
+    email,
+    password: account.password,
+    email_confirm: true,
+    user_metadata: {
+      name: account.name,
+      role: account.role === "ADMIN" ? "CIUDADANO" : account.role,
+      phone: account.phone,
+      coverage_zone: account.coverageZone,
+    },
+  });
+  if (created.data.user) {
+    id = created.data.user.id;
+  } else {
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (!existing) throw created.error ?? new Error(`No se pudo crear ${email}`);
+    id = existing.id;
+    const updated = await supabase.auth.admin.updateUserById(id, {
+      password: account.password,
+      email_confirm: true,
+    });
+    if (updated.error) throw updated.error;
+  }
+
+  // El trigger ya creó el perfil; aquí se fija el rol/estado finales (ADMIN no es autoasignable).
+  await prisma.user.update({
+    where: { id },
+    data: {
+      name: account.name,
+      role: account.role,
+      status: account.status,
+      phone: account.phone ?? null,
+      coverageZone: account.coverageZone ?? null,
+      profileCompleted: true,
+    },
+  });
+  console.log(`  ✓ ${email} (${account.role}, ${account.status})`);
+}
+
 async function main() {
-  const passwordHash = await bcrypt.hash('123456', 10);
+  const demoPassword = process.env.SEED_DEMO_PASSWORD?.trim() || "HuellasDemo2026";
+  if (demoPassword.length < 8) throw new Error("SEED_DEMO_PASSWORD debe tener al menos 8 caracteres.");
 
-  await prisma.user.upsert({
-    where: { email: 'rescatista@quito.ec' },
-    update: {},
-    create: {
-      email: 'rescatista@quito.ec',
-      name: 'Fundación Patitas Quito (Verificado)',
-      passwordHash,
-      role: 'RESCATISTA',
-      status: 'ACTIVO',
-      phone: '0991234567',
-      coverageZone: 'Norte - La Carolina / Iñaquito',
-    },
+  console.log("Cuentas de prueba:");
+  await upsertAccount({
+    email: "rescatista@quito.ec",
+    password: demoPassword,
+    name: "Fundación Patitas Quito (Verificado)",
+    role: "RESCATISTA",
+    status: "ACTIVO",
+    phone: "0991234567",
+    coverageZone: "Norte - La Carolina / Iñaquito",
   });
-
-  await prisma.user.upsert({
-    where: { email: 'pendiente@quito.ec' },
-    update: {},
-    create: {
-      email: 'pendiente@quito.ec',
-      name: 'Rescatista Nuevo (Sin Verificar)',
-      passwordHash,
-      role: 'RESCATISTA',
-      status: 'PENDIENTE_VERIFICACION',
-      phone: '0987654321',
-      coverageZone: 'Sur - Quitumbe',
-    },
+  await upsertAccount({
+    email: "pendiente@quito.ec",
+    password: demoPassword,
+    name: "Rescatista Nuevo (Sin Verificar)",
+    role: "RESCATISTA",
+    status: "PENDIENTE_VERIFICACION",
+    phone: "0987654321",
+    coverageZone: "Sur - Quitumbe",
   });
-
-  await prisma.user.upsert({
-    where: { email: 'ciudadano@quito.ec' },
-    update: {},
-    create: {
-      email: 'ciudadano@quito.ec',
-      name: 'Carlos Ciudadano',
-      passwordHash,
-      role: 'CIUDADANO',
-      status: 'ACTIVO',
-    },
+  await upsertAccount({
+    email: "ciudadano@quito.ec",
+    password: demoPassword,
+    name: "Carlos Ciudadano",
+    role: "CIUDADANO",
+    status: "ACTIVO",
   });
+  console.log(`Contraseña de las cuentas de prueba: ${demoPassword}`);
 
-  console.log('Usuarios de prueba creados con contraseñas cifradas en Bcrypt (clave: 123456)');
+  // Administrador (RF01): sus credenciales solo viven en el .env de quien administra.
+  const adminEmail = process.env.ADMIN_EMAIL?.trim();
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminEmail || !adminPassword) {
+    console.log("ADMIN_EMAIL / ADMIN_PASSWORD no definidos: no se creó la cuenta de administrador.");
+    return;
+  }
+  if (adminPassword.length < 8) throw new Error("ADMIN_PASSWORD debe tener al menos 8 caracteres.");
+  await upsertAccount({
+    email: adminEmail,
+    password: adminPassword,
+    name: process.env.ADMIN_NAME?.trim() || "Administrador Huellas UIO",
+    role: "ADMIN",
+    status: "ACTIVO",
+  });
+  console.log(`Cuenta de administrador lista: ${adminEmail}`);
 }
 
 main()
-  .catch((e) => console.error(e))
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
   .finally(async () => await prisma.$disconnect());

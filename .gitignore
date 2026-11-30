@@ -7,7 +7,6 @@ node_modules
 
 # Build
 dist
-dev-dist
 
 # Subidas de fotos
 uploads
