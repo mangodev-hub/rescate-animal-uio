@@ -22,7 +22,7 @@ class ReportPage extends StatelessWidget {
     return SoftBlobBackground(
       child: SingleChildScrollView(
         key: ValueKey(controller.step),
-        padding: const EdgeInsets.only(top: 16, bottom: 40),
+        padding: pageScrollPadding(context),
         child: ResponsiveCenter(
           maxWidth: maxWidth,
           child: AnimatedSwitcher(

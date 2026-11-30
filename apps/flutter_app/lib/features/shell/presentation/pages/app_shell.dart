@@ -14,7 +14,8 @@ class _Destination {
   final IconData selectedIcon;
 }
 
-/// Navegación principal: barra inferior en móvil, barra superior en escritorio.
+/// Navegación principal: barra flotante de vidrio oscuro en móvil y
+/// encabezado de vidrio claro en escritorio.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
 
@@ -44,6 +45,9 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 900;
     final user = context.watch<SessionController>().user;
+    final casesLabel = user?.role.canRescue == true
+        ? 'Panel de rescate'
+        : 'Mis casos';
 
     if (isWide) {
       return Scaffold(
@@ -53,9 +57,7 @@ class AppShell extends StatelessWidget {
               currentIndex: navigationShell.currentIndex,
               onSelect: _go,
               accountLabel: user == null ? 'Ingresar' : user.firstName,
-              casesLabel: user?.role.canRescue == true
-                  ? 'Panel de rescate'
-                  : 'Mis casos',
+              casesLabel: casesLabel,
             ),
             Expanded(child: navigationShell),
           ],
@@ -63,29 +65,136 @@ class AppShell extends StatelessWidget {
       );
     }
 
+    final labels = ['Reportar', 'Seguimiento', casesLabel, 'Cuenta'];
     return Scaffold(
+      // El contenido pasa por detrás de la barra para que el vidrio lo desenfoque;
+      // cada pantalla suma ese alto con `pageScrollPadding`.
+      extendBody: true,
       body: SafeArea(bottom: false, child: navigationShell),
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.ink.withValues(alpha: 0.07),
-              blurRadius: 24,
-              offset: const Offset(0, -6),
-            ),
-          ],
-        ),
-        child: NavigationBar(
-          selectedIndex: navigationShell.currentIndex,
-          onDestinationSelected: _go,
-          destinations: [
-            for (final d in _destinations)
-              NavigationDestination(
-                icon: Icon(d.icon),
-                selectedIcon: Icon(d.selectedIcon),
-                label: d.label,
+      bottomNavigationBar: _FloatingNavBar(
+        currentIndex: navigationShell.currentIndex,
+        labels: labels,
+        onSelect: _go,
+      ),
+    );
+  }
+}
+
+class _FloatingNavBar extends StatelessWidget {
+  const _FloatingNavBar({
+    required this.currentIndex,
+    required this.labels,
+    required this.onSelect,
+  });
+
+  final int currentIndex;
+  final List<String> labels;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + bottomInset),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: GlassSurface(
+            dark: true,
+            borderRadius: BorderRadius.circular(34),
+            padding: const EdgeInsets.all(7),
+            child: Semantics(
+              container: true,
+              label: 'Navegación principal',
+              child: Row(
+                children: [
+                  for (var i = 0; i < AppShell._destinations.length; i++)
+                    Expanded(
+                      flex: i == currentIndex ? 5 : 3,
+                      child: _NavItem(
+                        destination: AppShell._destinations[i],
+                        label: labels[i],
+                        selected: i == currentIndex,
+                        onTap: () => onSelect(i),
+                      ),
+                    ),
+                ],
               ),
-          ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.destination,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _Destination destination;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: label,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          height: 52,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.surface : Colors.transparent,
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(28),
+              onTap: onTap,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    selected ? destination.selectedIcon : destination.icon,
+                    size: 22,
+                    color: selected
+                        ? AppColors.ink
+                        : Colors.white.withValues(alpha: 0.72),
+                  ),
+                  if (selected)
+                    Flexible(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 7),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -108,71 +217,89 @@ class _DesktopHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labels = ['Reportar', 'Seguimiento', casesLabel, accountLabel];
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.canvas.withValues(alpha: 0.96),
-        border: const Border(bottom: BorderSide(color: AppColors.line)),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1120),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              child: Row(
-                children: [
-                  InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () => onSelect(0),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            gradient: AppColors.heroGradient,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: const Icon(
-                            Icons.pets_rounded,
-                            color: Colors.white,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
+    return GlassSurface(
+      borderRadius: BorderRadius.zero,
+      shadow: false,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.line)),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Semantics(
+                      button: true,
+                      label: 'Huellas UIO, ir a Reportar',
+                      excludeSemantics: true,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => onSelect(0),
+                        child: Row(
                           children: [
-                            const BrandWordmark(size: 18),
-                            Text(
-                              'Rescate y reporte animal en Quito',
-                              style: GoogleFonts.geist(
-                                fontSize: 11.5,
-                                color: AppColors.muted,
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                gradient: AppColors.heroGradient,
+                                borderRadius: BorderRadius.circular(14),
                               ),
+                              child: const Icon(
+                                Icons.pets_rounded,
+                                color: Colors.white,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const BrandWordmark(size: 18),
+                                Text(
+                                  'Rescate y reporte animal en Quito',
+                                  style: GoogleFonts.geist(
+                                    fontSize: 11.5,
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  for (var i = 0; i < AppShell._destinations.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: _HeaderButton(
-                        label: labels[i],
-                        icon: currentIndex == i
-                            ? AppShell._destinations[i].selectedIcon
-                            : AppShell._destinations[i].icon,
-                        selected: currentIndex == i,
-                        highlight: i == 0,
-                        onTap: () => onSelect(i),
                       ),
                     ),
-                ],
+                    const Spacer(),
+                    GlassSurface(
+                      borderRadius: BorderRadius.circular(999),
+                      padding: const EdgeInsets.all(5),
+                      shadow: false,
+                      child: Row(
+                        children: [
+                          for (var i = 0;
+                              i < AppShell._destinations.length;
+                              i++)
+                            _HeaderButton(
+                              label: labels[i],
+                              icon: currentIndex == i
+                                  ? AppShell._destinations[i].selectedIcon
+                                  : AppShell._destinations[i].icon,
+                              selected: currentIndex == i,
+                              onTap: () => onSelect(i),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -187,55 +314,50 @@ class _HeaderButton extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.selected,
-    required this.highlight,
     required this.onTap,
   });
 
   final String label;
   final IconData icon;
   final bool selected;
-  final bool highlight;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final gradient = selected
-        ? (highlight ? AppColors.urgentGradient : AppColors.brandGradient)
-        : null;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      decoration: BoxDecoration(
-        gradient: gradient,
-        color: selected ? null : AppColors.surface,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: selected ? Colors.transparent : AppColors.line,
-        ),
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        decoration: BoxDecoration(
+          gradient: selected ? AppColors.brandGradient : null,
           borderRadius: BorderRadius.circular(999),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 18,
-                  color: selected ? Colors.white : AppColors.forestDeep,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: GoogleFonts.geist(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(999),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(
+                    icon,
+                    size: 18,
                     color: selected ? Colors.white : AppColors.ink,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: GoogleFonts.geist(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
+                      color: selected ? Colors.white : AppColors.ink,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

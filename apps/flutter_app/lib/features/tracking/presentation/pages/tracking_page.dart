@@ -132,7 +132,7 @@ class _TrackingPageState extends State<TrackingPage> {
         onRefresh: () => _info == null ? Future.value() : _search(silent: true),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(top: 16, bottom: 40),
+          padding: pageScrollPadding(context),
           child: ResponsiveCenter(
             maxWidth: 600,
             child: Column(

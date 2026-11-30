@@ -64,7 +64,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       body: SoftBlobBackground(
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.only(top: 24, bottom: 40),
+            padding: pageScrollPadding(context, top: 24),
             child: ResponsiveCenter(
               maxWidth: 480,
               child: Form(

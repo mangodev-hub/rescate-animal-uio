@@ -205,16 +205,12 @@ class _LocationMapPageState extends State<LocationMapPage> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Container(
+                      child: GlassSurface(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 12,
                         ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(999),
-                          boxShadow: AppColors.cardShadow,
-                        ),
+                        borderRadius: BorderRadius.circular(999),
                         child: Row(
                           children: [
                             const Icon(
@@ -262,13 +258,10 @@ class _LocationMapPageState extends State<LocationMapPage> {
                       onTap: _useMyLocation,
                     ),
                     const SizedBox(height: 12),
-                    Container(
+                    GlassSurface(
                       padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(28),
-                        boxShadow: AppColors.liftShadow,
-                      ),
+                      borderRadius: BorderRadius.circular(28),
+                      blur: 22,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -357,27 +350,29 @@ class _RoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Botón circular de vidrio sobre el mapa.
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: AppColors.surface,
-        shape: const CircleBorder(),
-        elevation: 3,
-        shadowColor: Colors.black26,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: loading ? null : onTap,
-          child: SizedBox(
-            width: 50,
-            height: 50,
-            child: Center(
-              child: loading
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2.2),
-                    )
-                  : Icon(icon, color: AppColors.forestDeep),
+      child: GlassSurface(
+        borderRadius: BorderRadius.circular(50),
+        blur: 12,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: loading ? null : onTap,
+            child: SizedBox(
+              width: 50,
+              height: 50,
+              child: Center(
+                child: loading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2.2),
+                      )
+                    : Icon(icon, color: AppColors.ink),
+              ),
             ),
           ),
         ),

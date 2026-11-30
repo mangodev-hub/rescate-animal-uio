@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -5,7 +7,8 @@ import '../config/app_config.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
-/// Fondo crema con manchas orgánicas suaves (como la referencia).
+/// Fondo gris perla con dos halos difusos (verde de marca y cálido): dan
+/// profundidad y algo que «esmerilar» a las superficies de vidrio.
 class SoftBlobBackground extends StatelessWidget {
   const SoftBlobBackground({super.key, required this.child});
 
@@ -17,32 +20,245 @@ class SoftBlobBackground extends StatelessWidget {
       children: [
         const Positioned.fill(child: ColoredBox(color: AppColors.canvas)),
         Positioned(
-          top: -90,
-          right: -70,
-          child: _blob(260, AppColors.forestSoft),
+          top: -120,
+          right: -90,
+          child: _halo(320, AppColors.leafSoft),
         ),
         Positioned(
-          top: 360,
-          left: -120,
-          child: _blob(240, AppColors.forestTint),
+          top: 420,
+          left: -150,
+          child: _halo(300, AppColors.surface),
         ),
-        Positioned(bottom: -80, right: -60, child: _blob(220, AppColors.warm)),
+        Positioned(bottom: -110, right: -80, child: _halo(260, AppColors.warm)),
         Positioned.fill(child: child),
       ],
     );
   }
 
-  Widget _blob(double size, Color color) => IgnorePointer(
+  Widget _halo(double size, Color color) => IgnorePointer(
     child: Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.75),
         shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [color, color.withValues(alpha: 0)],
+        ),
       ),
     ),
   );
 }
+
+/// Superficie de vidrio esmerilado: desenfoca lo que está detrás y lo cubre
+/// con un velo claro u oscuro y un borde fino de luz.
+class GlassSurface extends StatelessWidget {
+  const GlassSurface({
+    super.key,
+    required this.child,
+    this.dark = false,
+    this.borderRadius = const BorderRadius.all(Radius.circular(24)),
+    this.padding = EdgeInsets.zero,
+    this.blur = 18,
+    this.shadow = true,
+  });
+
+  final Widget child;
+  final bool dark;
+  final BorderRadius borderRadius;
+  final EdgeInsetsGeometry padding;
+  final double blur;
+  final bool shadow;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        boxShadow: shadow
+            ? [
+                BoxShadow(
+                  color: AppColors.ink.withValues(alpha: dark ? 0.28 : 0.08),
+                  blurRadius: dark ? 30 : 24,
+                  offset: const Offset(0, 12),
+                ),
+              ]
+            : null,
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: dark ? AppColors.glassDark : AppColors.glassLight,
+              borderRadius: borderRadius,
+              border: Border.all(
+                color: dark
+                    ? AppColors.glassDarkBorder
+                    : AppColors.glassLightBorder,
+              ),
+            ),
+            child: Padding(padding: padding, child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Botón circular de vidrio (volver, favorito…) para colocar sobre fotos y
+/// mapas, como los de la referencia.
+class GlassIconButton extends StatelessWidget {
+  const GlassIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    required this.tooltip,
+    this.size = 44,
+    this.dark = false,
+  });
+
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final String tooltip;
+  final double size;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GlassSurface(
+        dark: dark,
+        borderRadius: BorderRadius.circular(size),
+        blur: 12,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: SizedBox.square(
+              dimension: size,
+              child: Icon(
+                icon,
+                size: size * 0.45,
+                color: dark ? Colors.white : AppColors.ink,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Encabezado de pantalla al estilo de la referencia: saludo pequeño, título
+/// grande y un elemento opcional a la derecha (avatar o acción).
+class ScreenHeader extends StatelessWidget {
+  const ScreenHeader({
+    super.key,
+    required this.title,
+    this.eyebrow,
+    this.subtitle,
+    this.trailing,
+  });
+
+  final String title;
+  final String? eyebrow;
+  final String? subtitle;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (eyebrow != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    eyebrow!,
+                    style: GoogleFonts.geist(
+                      color: AppColors.muted,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              Text(title, style: AppTheme.display(24)),
+              if (subtitle != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    subtitle!,
+                    style: GoogleFonts.geist(
+                      color: AppColors.muted,
+                      fontSize: 14.5,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+      ],
+    );
+  }
+}
+
+/// Avatar circular con iniciales (o ícono) sobre fondo grafito.
+class InitialsAvatar extends StatelessWidget {
+  const InitialsAvatar({super.key, this.name, this.size = 44});
+
+  final String? name;
+  final double size;
+
+  String get _initials {
+    final parts = (name ?? '')
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return '';
+    return parts.take(2).map((p) => p[0].toUpperCase()).join();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final initials = _initials;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        gradient: AppColors.heroGradient,
+        shape: BoxShape.circle,
+        border: Border.all(color: AppColors.surface, width: 2),
+        boxShadow: AppColors.cardShadow,
+      ),
+      child: initials.isEmpty
+          ? Icon(Icons.person_rounded, color: Colors.white, size: size * 0.5)
+          : Text(
+              initials,
+              style: GoogleFonts.plusJakartaSans(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: size * 0.36,
+              ),
+            ),
+    );
+  }
+}
+
+/// Relleno vertical de una pantalla con scroll. Suma el espacio que ocupa la
+/// barra de navegación flotante (el contenido pasa por detrás de su vidrio).
+EdgeInsets pageScrollPadding(BuildContext context, {double top = 16}) =>
+    EdgeInsets.only(top: top, bottom: 32 + MediaQuery.paddingOf(context).bottom);
 
 /// Centra el contenido con un ancho máximo cómodo en escritorio.
 class ResponsiveCenter extends StatelessWidget {
@@ -72,7 +288,8 @@ class ResponsiveCenter extends StatelessWidget {
   }
 }
 
-/// Tarjeta héroe con degradado verde, marca «Huellas UIO.» e ilustración.
+/// Tarjeta héroe grafito con marca «Huellas UIO.», etiqueta de vidrio e
+/// ilustración circular.
 class BrandHeroBanner extends StatelessWidget {
   const BrandHeroBanner({
     super.key,
@@ -90,7 +307,18 @@ class BrandHeroBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Altura mínima (no fija): el banner crece si la fuente o el texto ocupan más.
-    final minHeight = compact ? 150.0 : 186.0;
+    final minHeight = compact ? 140.0 : 176.0;
+    // En teléfonos la ilustración se reduce para dejar espacio al texto, y en
+    // los muy estrechos (≤ 360 px) se oculta.
+    final width = MediaQuery.sizeOf(context).width;
+    final narrow = width < 460;
+    final showIllustration = width > 360;
+    final illustration = switch ((compact, narrow)) {
+      (true, true) => 72.0,
+      (true, false) => 100.0,
+      (false, true) => 86.0,
+      (false, false) => 124.0,
+    };
     return Container(
       constraints: BoxConstraints(minHeight: minHeight),
       decoration: BoxDecoration(
@@ -107,36 +335,40 @@ class BrandHeroBanner extends StatelessWidget {
             top: -30,
             child: _circle(
               compact ? 170 : 210,
-              Colors.white.withValues(alpha: 0.07),
+              Colors.white.withValues(alpha: 0.06),
             ),
           ),
           Positioned(
             right: 30,
             bottom: -60,
-            child: _circle(
-              150,
-              const Color(0xFFB9D3A8).withValues(alpha: 0.18),
-            ),
+            child: _circle(150, AppColors.leaf.withValues(alpha: 0.22)),
           ),
-          Positioned(
-            right: compact ? 14 : 22,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: _HeroIllustration(icon: icon, size: compact ? 104 : 128),
+          if (showIllustration)
+            Positioned(
+              right: compact ? 14 : 20,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: _HeroIllustration(icon: icon, size: illustration),
+              ),
             ),
-          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(22, 20, 150, 20),
+            // Deja libre el ancho de la ilustración (+ sus insignias y margen).
+            padding: EdgeInsets.fromLTRB(
+              22,
+              20,
+              showIllustration ? illustration + 44 : 22,
+              20,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const BrandWordmark(size: 26, onDark: true),
+                BrandWordmark(size: narrow ? 23 : 26, onDark: true),
                 const SizedBox(height: 8),
                 Text(
                   tagline,
-                  maxLines: 2,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.geist(
                     color: Colors.white.withValues(alpha: 0.92),
@@ -152,16 +384,19 @@ class BrandHeroBanner extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.92),
+                    color: Colors.white.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.18),
+                    ),
                   ),
                   child: Text(
                     chipText,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.geist(
-                      color: AppColors.forestDeep,
-                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),
                   ),
@@ -189,6 +424,7 @@ class _HeroIllustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final badge = (size * 0.3).clamp(26.0, 36.0);
     return SizedBox(
       width: size + 20,
       height: size + 10,
@@ -203,10 +439,11 @@ class _HeroIllustration extends StatelessWidget {
               height: size,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFFDDE9D3),
+                color: AppColors.surface,
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.6),
-                  width: 4,
+                  color: Colors.white.withValues(alpha: 0.25),
+                  width: 6,
+                  strokeAlign: BorderSide.strokeAlignOutside,
                 ),
                 boxShadow: [
                   BoxShadow(
@@ -216,27 +453,27 @@ class _HeroIllustration extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Icon(icon, size: size * 0.5, color: AppColors.forestDeep),
+              child: Icon(icon, size: size * 0.5, color: AppColors.ink),
             ),
           ),
           Positioned(
             left: 0,
             top: 0,
-            child: _badge(Icons.favorite_rounded, AppColors.accent),
+            child: _badge(Icons.favorite_rounded, AppColors.brick, badge),
           ),
           Positioned(
             right: 0,
             bottom: 4,
-            child: _badge(Icons.location_on_rounded, AppColors.forest),
+            child: _badge(Icons.location_on_rounded, AppColors.leaf, badge),
           ),
         ],
       ),
     );
   }
 
-  Widget _badge(IconData icon, Color color) => Container(
-    width: 36,
-    height: 36,
+  Widget _badge(IconData icon, Color color, double badge) => Container(
+    width: badge,
+    height: badge,
     decoration: BoxDecoration(
       color: Colors.white,
       shape: BoxShape.circle,
@@ -248,11 +485,11 @@ class _HeroIllustration extends StatelessWidget {
         ),
       ],
     ),
-    child: Icon(icon, size: 19, color: color),
+    child: Icon(icon, size: badge * 0.53, color: color),
   );
 }
 
-/// «Huellas UIO.» con el punto en terracota (eco del «Foodie.» de la referencia).
+/// «Huellas UIO.»: «UIO» en el verde de marca y el punto en terracota.
 class BrandWordmark extends StatelessWidget {
   const BrandWordmark({super.key, this.size = 20, this.onDark = false});
 
@@ -263,7 +500,7 @@ class BrandWordmark extends StatelessWidget {
   Widget build(BuildContext context) {
     final base = AppTheme.display(
       size,
-      color: onDark ? Colors.white : AppColors.forestDeep,
+      color: onDark ? Colors.white : AppColors.ink,
     );
     return Text.rich(
       TextSpan(
@@ -272,7 +509,7 @@ class BrandWordmark extends StatelessWidget {
           TextSpan(
             text: 'UIO',
             style: base.copyWith(
-              color: onDark ? const Color(0xFFCFE3C0) : AppColors.leaf,
+              color: onDark ? const Color(0xFF6FD9A6) : AppColors.leaf,
             ),
           ),
           TextSpan(
@@ -502,8 +739,7 @@ class AppCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: color ?? AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.line.withValues(alpha: 0.7)),
+        borderRadius: BorderRadius.circular(26),
         boxShadow: AppColors.cardShadow,
       ),
       child: child,
@@ -579,15 +815,15 @@ class NoticeBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final (Color fg, Color bg, Color border, IconData icon) = switch (type) {
       NoticeType.info => (
-        AppColors.forestDeep,
-        AppColors.forestTint,
-        AppColors.forestSoft,
+        AppColors.ink,
+        AppColors.surface,
+        AppColors.line,
         Icons.info_rounded,
       ),
       NoticeType.success => (
-        AppColors.forestDeep,
-        AppColors.forestSoft,
-        AppColors.forestMist,
+        AppColors.leaf,
+        AppColors.leafSoft,
+        AppColors.leafLine,
         Icons.check_circle_rounded,
       ),
       NoticeType.warning => (

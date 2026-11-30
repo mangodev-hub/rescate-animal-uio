@@ -18,7 +18,7 @@ abstract final class AppTheme {
 
   static TextStyle mono(
     double size, {
-    Color color = AppColors.forestDeep,
+    Color color = AppColors.ink,
     FontWeight weight = FontWeight.w700,
   }) => GoogleFonts.jetBrainsMono(
     fontSize: size,
@@ -27,14 +27,17 @@ abstract final class AppTheme {
     letterSpacing: 1.5,
   );
 
+  /// Radio de los campos y tarjetas pequeñas (como el buscador de la referencia).
+  static const fieldRadius = 16.0;
+
   static ThemeData light() {
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: AppColors.primary,
-        primary: AppColors.primary,
+        seedColor: AppColors.ink,
+        primary: AppColors.ink,
         onPrimary: Colors.white,
-        secondary: AppColors.terracotta,
+        secondary: AppColors.leaf,
         onSecondary: Colors.white,
         error: AppColors.brick,
         surface: AppColors.surface,
@@ -51,6 +54,17 @@ abstract final class AppTheme {
       displayColor: AppColors.ink,
     );
 
+    OutlineInputBorder border(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(fieldRadius),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    final buttonText = GoogleFonts.plusJakartaSans(
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
+    );
+
     return base.copyWith(
       textTheme: body.copyWith(
         headlineLarge: display(30),
@@ -63,54 +77,85 @@ abstract final class AppTheme {
           color: AppColors.ink,
         ),
       ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppColors.ink,
+        centerTitle: true,
+        titleTextStyle: display(17, weight: FontWeight.w700),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.field,
-        hintStyle: const TextStyle(color: Color(0xFF9AA19C), fontSize: 15),
+        fillColor: AppColors.surface,
+        hintStyle: const TextStyle(color: AppColors.subtle, fontSize: 15),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 18,
+          horizontal: 18,
+          vertical: 17,
         ),
-        prefixIconColor: const Color(0xFF8F9792),
-        suffixIconColor: const Color(0xFF8F9792),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(999),
-          borderSide: BorderSide.none,
+        prefixIconColor: AppColors.subtle,
+        suffixIconColor: AppColors.subtle,
+        border: border(AppColors.line),
+        enabledBorder: border(AppColors.line),
+        focusedBorder: border(AppColors.ink, 1.4),
+        errorBorder: border(AppColors.brick, 1.2),
+        focusedErrorBorder: border(AppColors.brick, 1.5),
+        disabledBorder: border(AppColors.line.withValues(alpha: 0.6)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.ink,
+          foregroundColor: Colors.white,
+          shape: const StadiumBorder(),
+          minimumSize: const Size(0, 52),
+          textStyle: buttonText,
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(999),
-          borderSide: BorderSide.none,
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.ink,
+          side: const BorderSide(color: AppColors.line),
+          shape: const StadiumBorder(),
+          textStyle: buttonText,
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(999),
-          borderSide: const BorderSide(color: AppColors.leaf, width: 1.5),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.ink,
+          shape: const StadiumBorder(),
+          textStyle: buttonText.copyWith(fontSize: 14),
         ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(999),
-          borderSide: const BorderSide(color: AppColors.brick, width: 1.2),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(999),
-          borderSide: const BorderSide(color: AppColors.brick, width: 1.5),
-        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(foregroundColor: AppColors.ink),
       ),
       checkboxTheme: CheckboxThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         side: const BorderSide(color: AppColors.forestMist, width: 1.5),
         fillColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.leaf
+              ? AppColors.ink
               : Colors.transparent,
         ),
       ),
+      switchTheme: SwitchThemeData(
+        thumbColor: const WidgetStatePropertyAll(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.ink
+              : AppColors.forestMist,
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.forestDeep,
+        backgroundColor: AppColors.ink,
+        actionTextColor: Colors.white,
         contentTextStyle: GoogleFonts.geist(
           color: Colors.white,
           fontWeight: FontWeight.w500,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
@@ -125,34 +170,24 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.surface,
-        surfaceTintColor: Colors.transparent,
-        indicatorColor: AppColors.forestSoft,
-        height: 68,
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => GoogleFonts.geist(
-            fontSize: 12,
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w700
-                : FontWeight.w500,
-            color: states.contains(WidgetState.selected)
-                ? AppColors.forestDeep
-                : AppColors.muted,
-          ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: AppColors.ink,
+          borderRadius: BorderRadius.circular(10),
         ),
-        iconTheme: WidgetStateProperty.resolveWith(
-          (states) => IconThemeData(
-            color: states.contains(WidgetState.selected)
-                ? AppColors.forestDeep
-                : AppColors.muted,
-          ),
-        ),
+        textStyle: GoogleFonts.geist(color: Colors.white, fontSize: 12),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.leaf,
+        color: AppColors.ink,
+        linearTrackColor: AppColors.sandDeep,
       ),
       dividerTheme: const DividerThemeData(color: AppColors.line, thickness: 1),
+      // iOS conserva su transición nativa (valor por defecto).
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
     );
   }
 }

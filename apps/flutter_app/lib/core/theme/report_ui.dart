@@ -27,13 +27,13 @@ extension SeverityUi on Severity {
   };
 
   Color get color => switch (this) {
-    Severity.estable => AppColors.forest,
+    Severity.estable => AppColors.leaf,
     Severity.necesitaAyuda => AppColors.terracottaDeep,
     Severity.urgente => AppColors.brick,
   };
 
   Color get background => switch (this) {
-    Severity.estable => AppColors.forestSoft,
+    Severity.estable => AppColors.leafSoft,
     Severity.necesitaAyuda => AppColors.warm,
     Severity.urgente => AppColors.brickSoft,
   };
@@ -100,7 +100,7 @@ StatusStyle caseStatusStyle(String status) => switch (status) {
   'RESCATADO' || 'RESUELTO' => const StatusStyle(
     'Rescatado',
     AppColors.leaf,
-    AppColors.forestTint,
+    AppColors.leafSoft,
   ),
   'CERRADO' => const StatusStyle(
     'Cerrado',
@@ -123,8 +123,8 @@ StatusStyle caseStatusStyle(String status) => switch (status) {
 StatusStyle verificationStyle(String status) => switch (status) {
   'VERIFICADO' => const StatusStyle(
     'Foto verificada',
-    AppColors.forestDeep,
-    AppColors.forestSoft,
+    AppColors.leaf,
+    AppColors.leafSoft,
   ),
   'POR_VERIFICAR' => const StatusStyle(
     'Por verificar',

@@ -88,7 +88,7 @@ class _LoggedOutView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.only(top: 16, bottom: 40),
+      padding: pageScrollPadding(context),
       child: ResponsiveCenter(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -247,7 +247,7 @@ class _CaseListState extends State<_CaseList> {
       color: AppColors.leaf,
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.only(top: 18, bottom: 40),
+        padding: pageScrollPadding(context, top: 18),
         children: [
           ResponsiveCenter(
             maxWidth: 920,

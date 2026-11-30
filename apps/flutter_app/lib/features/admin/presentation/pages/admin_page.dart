@@ -111,7 +111,7 @@ class _AdminPageState extends State<AdminPage> {
             color: AppColors.leaf,
             onRefresh: c.load,
             child: ListView(
-              padding: const EdgeInsets.only(top: 12, bottom: 40),
+              padding: pageScrollPadding(context, top: 12),
               children: [
                 ResponsiveCenter(
                   maxWidth: 920,

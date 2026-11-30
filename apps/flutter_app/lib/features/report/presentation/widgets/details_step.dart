@@ -330,41 +330,55 @@ class _LocationCard extends StatelessWidget {
             NoticeBanner(message: c.locationError!, type: NoticeType.warning),
           ],
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: PillButton(
-                  label: 'Usar mi ubicación',
-                  icon: Icons.my_location_rounded,
-                  height: 48,
-                  onPressed: c.detectingLocation ? null : c.detectLocation,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: GradientButton(
-                  label: 'Ajustar en el mapa',
-                  icon: Icons.map_rounded,
-                  height: 48,
-                  onPressed: () async {
-                    final selection = await showLocationMap(
-                      context,
-                      initial: LatLng(loc.latitude, loc.longitude),
-                      initialSector: loc.sector,
-                      resolveSector: c.resolveSector,
-                      locate: c.locateDevice,
-                    );
-                    if (selection != null) {
-                      c.confirmMapLocation(selection.point, selection.sector);
-                    }
-                  },
-                ),
-              ),
-            ],
+          // En tarjetas estrechas (teléfonos) los botones se apilan para que
+          // sus textos se lean completos.
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final useMine = PillButton(
+                label: 'Usar mi ubicación',
+                icon: Icons.my_location_rounded,
+                height: 48,
+                onPressed: c.detectingLocation ? null : c.detectLocation,
+              );
+              final adjust = GradientButton(
+                label: 'Ajustar en el mapa',
+                icon: Icons.map_rounded,
+                height: 48,
+                onPressed: () => _openMap(context),
+              );
+              if (constraints.maxWidth < 400) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [adjust, const SizedBox(height: 10), useMine],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: useMine),
+                  const SizedBox(width: 10),
+                  Expanded(child: adjust),
+                ],
+              );
+            },
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _openMap(BuildContext context) async {
+    final c = controller;
+    final loc = c.location;
+    final selection = await showLocationMap(
+      context,
+      initial: LatLng(loc.latitude, loc.longitude),
+      initialSector: loc.sector,
+      resolveSector: c.resolveSector,
+      locate: c.locateDevice,
+    );
+    if (selection != null) {
+      c.confirmMapLocation(selection.point, selection.sector);
+    }
   }
 }
 
