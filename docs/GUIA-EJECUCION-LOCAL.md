@@ -124,8 +124,18 @@ Usa el puerto **8080**: es el que está autorizado en Supabase para los enlaces 
 ## 4. Cuentas de prueba
 
 Creadas por `pnpm seed` en Supabase Auth, ya confirmadas (contraseña de todas: **`HuellasDemo2026`**,
-o la de `SEED_DEMO_PASSWORD`). En la pantalla **Cuenta** hay botones «Accesos de prueba» que llenan el
-formulario automáticamente.
+o la de `SEED_DEMO_PASSWORD`).
+
+Para que la pantalla **Cuenta** muestre los botones «Accesos de prueba» (llenan el formulario
+automáticamente), inicia la app con la contraseña de demostración:
+
+```bash
+flutter run -d chrome --web-port 8080 --dart-define=API_URL=http://localhost:3000 --dart-define=DEMO_PASSWORD=HuellasDemo2026
+```
+
+> **Seguridad:** sin `DEMO_PASSWORD` la app no muestra esos accesos ni incluye ninguna contraseña.
+> Nunca la uses en el build de producción. En producción el seed exige un `SEED_DEMO_PASSWORD` propio
+> (rechaza la clave por defecto), porque crea un rescatista verificado.
 
 | Correo | Rol | Estado | Para demostrar |
 | :-- | :-- | :-- | :-- |

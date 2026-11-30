@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/config/app_config.dart';
 import '../../../../core/domain/validators.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/pwa/pwa_install.dart';
@@ -27,7 +28,7 @@ class AuthPage extends StatelessWidget {
     final session = context.watch<SessionController>();
     return SoftBlobBackground(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.only(top: 16, bottom: 40),
+        padding: pageScrollPadding(context),
         child: ResponsiveCenter(
           maxWidth: 520,
           child: session.isLoggedIn
@@ -173,13 +174,11 @@ class _AuthFormState extends State<_AuthForm> {
     }
   }
 
-  /// Contraseña de las cuentas de prueba creadas con `pnpm seed`.
-  static const _demoPassword = 'HuellasDemo2026';
-
   void _fillDemo(String email) => setState(() {
     _mode = _AuthMode.login;
     _email.text = email;
-    _password.text = _demoPassword;
+    // Solo existe si se compiló con --dart-define=DEMO_PASSWORD (demo local).
+    _password.text = AppConfig.demoPassword;
     _feedback = null;
     _offerResend = false;
   });
@@ -363,27 +362,35 @@ class _AuthFormState extends State<_AuthForm> {
 
           if (_mode == _AuthMode.login) ...[
             const SizedBox(height: 10),
-            Row(
+            // Wrap: en pantallas estrechas el enlace baja a otra línea.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                SizedBox(
-                  width: 28,
-                  child: Checkbox(
-                    value: _rememberMe,
-                    onChanged: (v) => setState(() => _rememberMe = v ?? false),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                GestureDetector(
-                  onTap: () => setState(() => _rememberMe = !_rememberMe),
-                  child: Text(
-                    'Recordarme',
-                    style: GoogleFonts.geist(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 28,
+                      child: Checkbox(
+                        value: _rememberMe,
+                        onChanged: (v) =>
+                            setState(() => _rememberMe = v ?? false),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 6),
+                    GestureDetector(
+                      onTap: () => setState(() => _rememberMe = !_rememberMe),
+                      child: Text(
+                        'Recordarme',
+                        style: GoogleFonts.geist(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const Spacer(),
                 TextButton(
                   onPressed: () => _setMode(_AuthMode.forgot),
                   style: TextButton.styleFrom(foregroundColor: AppColors.leaf),
@@ -489,7 +496,7 @@ class _AuthFormState extends State<_AuthForm> {
             ),
           ],
 
-          if (_mode == _AuthMode.login) ...[
+          if (_mode == _AuthMode.login && AppConfig.showDemoAccounts) ...[
             const SizedBox(height: 12),
             _DemoAccounts(onPick: _fillDemo),
           ],

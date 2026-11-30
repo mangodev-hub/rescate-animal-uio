@@ -30,6 +30,12 @@ abstract final class AppConfig {
     defaultValue: 'google,facebook',
   );
 
+  /// Contraseña de las cuentas de prueba del seed, SOLO para demostraciones
+  /// locales: `--dart-define=DEMO_PASSWORD=…`. Sin ella (valor por defecto) la
+  /// app no muestra los accesos de prueba ni incluye ninguna contraseña.
+  static const demoPassword = String.fromEnvironment('DEMO_PASSWORD');
+  static bool get showDemoAccounts => demoPassword.isNotEmpty;
+
   static bool get isGoogleSignInConfigured =>
       _socialProviders.split(',').map((p) => p.trim()).contains('google');
   static bool get isFacebookLoginConfigured =>

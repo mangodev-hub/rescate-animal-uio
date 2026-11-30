@@ -13,6 +13,7 @@ const app = createApp({
   uploadsDir,
   isAllowedOrigin: config.isAllowedOrigin,
   trustProxy: config.trustProxy,
+  hsts: config.isProduction,
 });
 
 /** Borra las fotos que nunca llegaron a un reporte (cambios de foto, flujos abandonados). */

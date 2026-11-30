@@ -72,8 +72,16 @@ async function upsertAccount(account: SeedAccount) {
 }
 
 async function main() {
-  const demoPassword = process.env.SEED_DEMO_PASSWORD?.trim() || "HuellasDemo2026";
+  const DEFAULT_DEMO_PASSWORD = "HuellasDemo2026";
+  const demoPassword = process.env.SEED_DEMO_PASSWORD?.trim() || DEFAULT_DEMO_PASSWORD;
   if (demoPassword.length < 8) throw new Error("SEED_DEMO_PASSWORD debe tener al menos 8 caracteres.");
+  // La clave por defecto es pública (está en la documentación): en producción crearía
+  // un rescatista verificado al que cualquiera podría entrar.
+  if (process.env.NODE_ENV === "production" && demoPassword === DEFAULT_DEMO_PASSWORD) {
+    throw new Error(
+      "En producción define SEED_DEMO_PASSWORD con una clave propia (o no ejecutes el seed de demostración).",
+    );
+  }
 
   console.log("Cuentas de prueba:");
   await upsertAccount({

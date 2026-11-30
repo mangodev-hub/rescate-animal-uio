@@ -16,14 +16,24 @@ const passThrough: RequestHandler = (_req, _res, next) => next();
 export function createRateLimiters(enabled = true) {
   if (!enabled) {
     return {
+      api: passThrough,
       upload: passThrough,
       report: passThrough,
       track: passThrough,
       duplicateCheck: passThrough,
+      geocode: passThrough,
       auth: passThrough,
     };
   }
   return {
+    // Tope general: frena scripts que recorren la API (paneles incluidos).
+    api: limiter(60_000, 300, "Demasiadas peticiones en poco tiempo. Por favor espera un minuto."),
+    // RF04: cada coordenada nueva consulta Nominatim (máx. 1 petición/s por su política).
+    geocode: limiter(
+      60_000,
+      30,
+      "Demasiadas consultas de ubicación en poco tiempo. Por favor espera un minuto.",
+    ),
     // RF02/RF03: evita saturar la IA con subidas concurrentes.
     upload: limiter(
       60_000,

@@ -63,9 +63,10 @@ export function reportRoutes(uc: UseCases, auth: AuthMiddlewares, limits: RateLi
 }
 
 /** RF04: sector aproximado de unas coordenadas. */
-export function locationRoutes(uc: UseCases): Router {
+export function locationRoutes(uc: UseCases, limits: RateLimiters): Router {
   const router = Router();
-  router.get("/reverse-geocode", async (req, res) => {
+  // Cada consulta nueva llega a Nominatim (OSM): se limita para respetar su política de uso.
+  router.get("/reverse-geocode", limits.geocode, async (req, res) => {
     res.json(await uc.resolveSector.execute({ lat: req.query.lat, lng: req.query.lng }));
   });
   return router;

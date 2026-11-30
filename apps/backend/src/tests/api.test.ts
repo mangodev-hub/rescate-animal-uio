@@ -431,3 +431,26 @@ describe("HU08 · Consulta del estado por código", () => {
     assert.equal((await move("EN_RUTA", child.body.report.id)).status, 409);
   });
 });
+
+describe("Seguridad · cabeceras HTTP", () => {
+  test("toda respuesta de la API lleva cabeceras de seguridad y no revela Express", async () => {
+    const ctx = buildTestApp();
+    const res = await request(ctx.app).get("/api/v1/health");
+    assert.equal(res.status, 200);
+    assert.equal(res.headers["x-content-type-options"], "nosniff");
+    assert.equal(res.headers["x-frame-options"], "DENY");
+    assert.equal(res.headers["referrer-policy"], "no-referrer");
+    assert.match(res.headers["content-security-policy"], /default-src 'none'/);
+    assert.match(res.headers["content-security-policy"], /frame-ancestors 'none'/);
+    assert.equal(res.headers["x-powered-by"], undefined);
+    // HSTS solo en producción (detrás de HTTPS).
+    assert.equal(res.headers["strict-transport-security"], undefined);
+  });
+
+  test("las rutas inexistentes también responden con cabeceras de seguridad", async () => {
+    const ctx = buildTestApp();
+    const res = await request(ctx.app).get("/api/v1/no-existe");
+    assert.equal(res.status, 404);
+    assert.equal(res.headers["x-content-type-options"], "nosniff");
+  });
+});
