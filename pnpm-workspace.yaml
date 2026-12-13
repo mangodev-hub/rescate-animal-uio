@@ -8,3 +8,8 @@ allowBuilds:
   onnxruntime-node: true
   prisma: true
   protobufjs: true
+# Seguridad: versiones mínimas de dependencias transitivas con avisos (pnpm audit).
+# body-parser llega por express (corre en cada petición); effect, por el CLI de Prisma.
+overrides:
+  body-parser: '>=2.4.0 <3'
+  effect: '>=3.22.1 <4'
