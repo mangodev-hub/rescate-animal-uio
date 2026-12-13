@@ -25,3 +25,8 @@ export interface SessionClaims {
   status: AccountStatus;
   isAnonymous: boolean;
 }
+
+/** Operaciones administrativas sobre la identidad en Supabase Auth (p. ej. baja de cuenta). */
+export interface AccountAdminPort {
+  deleteUser(userId: string): Promise<void>;
+}

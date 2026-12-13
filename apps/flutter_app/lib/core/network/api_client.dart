@@ -71,6 +71,14 @@ class ApiClient {
     ),
   );
 
+  Future<Map<String, dynamic>> delete(String path, {bool auth = true}) =>
+      _send(
+        () async => _client.delete(
+          _uri(path),
+          headers: await _headers(json: false, auth: auth),
+        ),
+      );
+
   Future<Map<String, dynamic>> uploadImage(
     String path, {
     required String field,

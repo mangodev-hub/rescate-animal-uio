@@ -33,4 +33,10 @@ class AuthRemoteDataSource {
       'anonymousToken': anonymousToken,
     });
   }
+
+  /// Elimina definitivamente la cuenta del usuario autenticado (`DELETE /api/v1/auth/me`).
+  Future<String> deleteAccount() async {
+    final response = await _api.delete('/api/v1/auth/me');
+    return (response['message'] as String?) ?? 'Tu cuenta fue eliminada.';
+  }
 }

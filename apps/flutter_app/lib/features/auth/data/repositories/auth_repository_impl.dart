@@ -147,6 +147,20 @@ class AuthRepositoryImpl implements AuthRepository {
   });
 
   @override
+  Future<Result<String>> updateEmail(String email) => guard(() async {
+    await _supabase.updateEmail(email);
+    return 'Te enviamos un enlace de confirmación a $email. Ábrelo para completar el cambio de correo.';
+  });
+
+  @override
+  Future<Result<String>> deleteAccount() => guard(() async {
+    final message = await _remote.deleteAccount();
+    await _supabase.signOut();
+    await _local.clear();
+    return message;
+  });
+
+  @override
   Future<Result<AuthSession?>> restoreSession() => guard(() async {
     if (!_supabase.hasRegisteredSession) return null;
     if (_local.sessionExpiredByPolicy()) {

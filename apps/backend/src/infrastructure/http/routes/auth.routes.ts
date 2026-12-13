@@ -35,5 +35,16 @@ export function authRoutes(uc: UseCases, auth: AuthMiddlewares, limits: RateLimi
     },
   );
 
+  router.delete(
+    "/me",
+    limits.auth,
+    auth.authenticateJWT,
+    auth.requireRegistered,
+    async (req: AuthRequest, res) => {
+      res.set("Cache-Control", "no-store");
+      res.json(await uc.deleteMyAccount.execute(req.user!.sub));
+    },
+  );
+
   return router;
 }

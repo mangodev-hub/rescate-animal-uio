@@ -8,6 +8,7 @@ import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/access_token_provider.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/entities/auth_event.dart';
+import 'browser_redirect.dart';
 
 /// RF01: identidad con Supabase Auth (correo + contraseña con verificación del
 /// correo, Google/Facebook, recuperación de contraseña y sesiones anónimas).
@@ -96,15 +97,28 @@ class SupabaseAuthDataSource implements AccessTokenProvider {
   }
 
   Future<void> signInWithProvider(SocialProvider provider) async {
+    final oauthProvider = provider == SocialProvider.google
+        ? sb.OAuthProvider.google
+        : sb.OAuthProvider.facebook;
+    if (kIsWeb) {
+      final res = await _call(
+        () => _auth.getOAuthSignInUrl(
+          provider: oauthProvider,
+          redirectTo: AppConfig.oauthRedirect,
+        ),
+      );
+      if (!navigateBrowser(res.url)) {
+        throw const AuthServiceException(
+          'No se pudo abrir la ventana de inicio de sesión.',
+        );
+      }
+      return;
+    }
     final launched = await _call(
       () => _auth.signInWithOAuth(
-        provider == SocialProvider.google
-            ? sb.OAuthProvider.google
-            : sb.OAuthProvider.facebook,
+        oauthProvider,
         redirectTo: AppConfig.oauthRedirect,
-        authScreenLaunchMode: kIsWeb
-            ? sb.LaunchMode.platformDefault
-            : sb.LaunchMode.externalApplication,
+        authScreenLaunchMode: sb.LaunchMode.externalApplication,
       ),
     );
     if (!launched) {
@@ -132,10 +146,24 @@ class SupabaseAuthDataSource implements AccessTokenProvider {
   Future<void> updatePassword(String password) {
     if (_session == null || _session!.user.isAnonymous) {
       throw const AuthServiceException(
-        'El enlace no es válido o ya expiró. Solicita uno nuevo desde «¿Olvidaste tu contraseña?».',
+        'Tu sesión expiró o no es válida. Inicia sesión de nuevo o solicita un enlace de recuperación.',
       );
     }
     return _call(() => _auth.updateUser(sb.UserAttributes(password: password)));
+  }
+
+  Future<void> updateEmail(String email) {
+    if (_session == null || _session!.user.isAnonymous) {
+      throw const AuthServiceException(
+        'Tu sesión expiró o no es válida. Inicia sesión de nuevo.',
+      );
+    }
+    return _call(
+      () => _auth.updateUser(
+        sb.UserAttributes(email: email),
+        emailRedirectTo: AppConfig.emailRedirect('/cuenta'),
+      ),
+    );
   }
 
   Future<void> signOut() async {
@@ -156,6 +184,9 @@ class SupabaseAuthDataSource implements AccessTokenProvider {
         final registered = state.session != null && !state.session!.user.isAnonymous;
         return switch (state.event) {
           sb.AuthChangeEvent.signedIn when registered => const [AuthEvent.signedIn],
+          sb.AuthChangeEvent.userUpdated when registered => const [
+            AuthEvent.userUpdated,
+          ],
           sb.AuthChangeEvent.passwordRecovery => const [AuthEvent.passwordRecovery],
           sb.AuthChangeEvent.signedOut => const [AuthEvent.signedOut],
           _ => const <AuthEvent>[],
@@ -201,6 +232,9 @@ class SupabaseAuthDataSource implements AccessTokenProvider {
       'weak_password' =>
         'La contraseña es muy débil. Usa al menos 8 caracteres combinando letras y números.',
       'same_password' => 'La nueva contraseña debe ser distinta a la anterior.',
+      'same_email' => 'El nuevo correo debe ser distinto al actual.',
+      'reauthentication_needed' =>
+        'Por seguridad, cierra sesión, vuelve a ingresar e intenta de nuevo.',
       'email_address_invalid' => 'Ingresa un correo válido.',
       'otp_expired' || 'flow_state_expired' =>
         'El enlace expiró o ya se usó. Solicita uno nuevo.',

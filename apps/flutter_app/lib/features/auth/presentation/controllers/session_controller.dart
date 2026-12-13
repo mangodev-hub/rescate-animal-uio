@@ -8,6 +8,7 @@ import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/entities/auth_event.dart';
 import '../../domain/entities/auth_session.dart';
+import '../../domain/usecases/delete_account.dart';
 import '../../domain/usecases/login_user.dart';
 import '../../domain/usecases/logout_user.dart';
 import '../../domain/usecases/refresh_session.dart';
@@ -17,6 +18,7 @@ import '../../domain/usecases/resend_confirmation_email.dart';
 import '../../domain/usecases/reset_password.dart';
 import '../../domain/usecases/restore_session.dart';
 import '../../domain/usecases/social_login.dart';
+import '../../domain/usecases/update_email.dart';
 import '../../domain/usecases/watch_auth_events.dart';
 
 /// Estado global de la sesión (RF01).
@@ -34,6 +36,8 @@ class SessionController extends ChangeNotifier {
     required this._logoutUser,
     required this._refreshSession,
     required this._resetPassword,
+    required this._updateEmail,
+    required this._deleteAccount,
     required this._watchAuthEvents,
   });
 
@@ -46,16 +50,20 @@ class SessionController extends ChangeNotifier {
   final LogoutUser _logoutUser;
   final RefreshSession _refreshSession;
   final ResetPassword _resetPassword;
+  final UpdateEmail _updateEmail;
+  final DeleteAccount _deleteAccount;
   final WatchAuthEvents _watchAuthEvents;
 
   AuthSession? _session;
   StreamSubscription<AuthEvent>? _events;
   bool _busy = false;
   bool _recoveryRequested = false;
+  String? _authError;
 
   String? get token => _session?.token;
   AppUser? get user => _session?.user;
   bool get isLoggedIn => _session != null;
+  String? get authError => _authError;
 
   /// Hay una acción de cuenta en curso.
   bool get busy => _busy;
@@ -65,7 +73,9 @@ class SessionController extends ChangeNotifier {
 
   /// Recupera la sesión al abrir la app y escucha los cambios externos.
   Future<void> restore() async {
-    _session = (await _restoreSession(const NoParams())).valueOrNull;
+    final result = await _restoreSession(const NoParams());
+    _session = result.valueOrNull;
+    _authError = result.failureOrNull?.message;
     _events ??= _watchAuthEvents().listen(_onAuthEvent);
     notifyListeners();
   }
@@ -76,10 +86,19 @@ class SessionController extends ChangeNotifier {
         // Ya la atiende la acción en curso, o es la sesión que ya tenemos.
         if (_busy || _session != null) return;
         final restored = await _restoreSession(const NoParams());
-        if (restored.valueOrNull != null) {
-          _session = restored.valueOrNull;
-          notifyListeners();
-        }
+        restored.fold(
+          (failure) {
+            _authError = failure.message;
+            notifyListeners();
+          },
+          (session) {
+            if (session != null) {
+              _session = session;
+              _authError = null;
+              notifyListeners();
+            }
+          },
+        );
       case AuthEvent.signedOut:
         if (_session == null) return;
         _session = null;
@@ -87,6 +106,8 @@ class SessionController extends ChangeNotifier {
       case AuthEvent.passwordRecovery:
         _recoveryRequested = true;
         notifyListeners();
+      case AuthEvent.userUpdated:
+        if (_session != null && !_busy) await refresh();
     }
   }
 
@@ -158,6 +179,23 @@ class SessionController extends ChangeNotifier {
         return result.fold(Err.new, Ok.new);
       });
 
+  Future<Result<String?>> updateEmail(String email) => _exclusive(() async {
+    final result = await _updateEmail(
+      UpdateEmailParams(email: email, currentEmail: _session?.user.email),
+    );
+    return result.fold(Err.new, Ok.new);
+  });
+
+  Future<Result<String?>> deleteAccount() => _exclusive(() async {
+    final result = await _deleteAccount(const NoParams());
+    return result.fold(Err.new, (message) {
+      _session = null;
+      _recoveryRequested = false;
+      _authError = null;
+      return Ok(message);
+    });
+  });
+
   void dismissRecovery() {
     if (!_recoveryRequested) return;
     _recoveryRequested = false;
@@ -167,6 +205,7 @@ class SessionController extends ChangeNotifier {
   Future<void> logout() async {
     await _logoutUser(const NoParams());
     _session = null;
+    _authError = null;
     notifyListeners();
   }
 
@@ -176,6 +215,7 @@ class SessionController extends ChangeNotifier {
     // Una segunda petición mientras la primera sigue en curso se ignora.
     if (_busy) return const Ok(null);
     _busy = true;
+    _authError = null;
     notifyListeners();
     try {
       return await action();

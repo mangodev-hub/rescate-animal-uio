@@ -39,6 +39,12 @@ abstract interface class AuthRepository {
   /// Cambia la contraseña con la sesión abierta por el enlace del correo.
   Future<Result<String>> updatePassword(String password);
 
+  /// Solicita cambiar el correo de la cuenta (Supabase envía confirmación).
+  Future<Result<String>> updateEmail(String email);
+
+  /// Elimina definitivamente la cuenta y cierra la sesión.
+  Future<Result<String>> deleteAccount();
+
   /// Sesión vigente (no anónima) con su perfil, o `null` si no hay.
   Future<Result<AuthSession?>> restoreSession();
 

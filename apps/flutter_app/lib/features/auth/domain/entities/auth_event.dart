@@ -10,4 +10,7 @@ enum AuthEvent {
 
   /// Se abrió el enlace de «¿Olvidaste tu contraseña?»: toca elegir una nueva.
   passwordRecovery,
+
+  /// Los datos de la cuenta cambiaron (p. ej. tras confirmar un nuevo correo).
+  userUpdated,
 }
