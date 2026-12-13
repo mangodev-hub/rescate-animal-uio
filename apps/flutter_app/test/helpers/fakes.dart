@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:huellas_uio/core/domain/report_enums.dart';
 import 'package:huellas_uio/core/result/result.dart';
 import 'package:huellas_uio/features/admin/domain/entities/managed_account.dart';
+import 'package:huellas_uio/features/admin/domain/entities/operational_metrics.dart';
+import 'package:huellas_uio/features/admin/domain/entities/system_config.dart';
 import 'package:huellas_uio/features/admin/domain/repositories/admin_repository.dart';
 import 'package:huellas_uio/features/auth/domain/entities/app_user.dart';
 import 'package:huellas_uio/features/auth/domain/entities/auth_session.dart';
@@ -10,6 +12,7 @@ import 'package:huellas_uio/features/auth/domain/entities/auth_event.dart';
 import 'package:huellas_uio/features/auth/domain/entities/registration_outcome.dart';
 import 'package:huellas_uio/features/auth/domain/repositories/auth_repository.dart';
 import 'package:huellas_uio/features/cases/domain/entities/case_report.dart';
+import 'package:huellas_uio/features/cases/domain/entities/duplicate_pair.dart';
 import 'package:huellas_uio/features/cases/domain/repositories/cases_repository.dart';
 import 'package:huellas_uio/features/report/domain/entities/entities.dart';
 import 'package:huellas_uio/features/report/domain/repositories/report_repository.dart';
@@ -68,7 +71,9 @@ class FakeAuthRepository implements AuthRepository {
   int socialCalls = 0;
   UserRole? lastSocialRole;
   String? lastNewPassword;
+  String? lastUpdatedEmail;
   String? lastResentTo;
+  int deleteAccountCalls = 0;
 
   /// Simula que Supabase exige confirmar el correo (sin sesión al registrarse).
   bool requireEmailConfirmation = false;
@@ -129,6 +134,18 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Result<String>> updateEmail(String email) async {
+    lastUpdatedEmail = email;
+    return const Ok('correo actualizado');
+  }
+
+  @override
+  Future<Result<String>> deleteAccount() async {
+    deleteAccountCalls++;
+    return const Ok('cuenta eliminada');
+  }
+
+  @override
   Future<Result<AuthSession?>> restoreSession() async => const Ok(null);
 
   @override
@@ -142,9 +159,11 @@ class FakeAuthRepository implements AuthRepository {
   Stream<AuthEvent> authEvents() => const Stream.empty();
 }
 
-/// Repositorio de administración que registra el último cambio de estado.
+/// Repositorio de administración que registra el último cambio de estado y rol.
 class FakeAdminRepository implements AdminRepository {
   AccountStatus? lastStatus;
+  UserRole? lastRole;
+  SystemConfig? lastConfig;
 
   @override
   Future<Result<List<ManagedAccount>>> getAccounts(
@@ -158,6 +177,45 @@ class FakeAdminRepository implements AdminRepository {
   ) async {
     lastStatus = status;
     return const Ok('ok');
+  }
+
+  @override
+  Future<Result<String>> updateAccountRole(
+    String accountId,
+    UserRole role,
+  ) async {
+    lastRole = role;
+    return const Ok('rol actualizado');
+  }
+
+  @override
+  Future<Result<OperationalMetrics>> getOperationalMetrics() async => const Ok(
+    OperationalMetrics(
+      avgResponseMinutes: 25,
+      resolvedCases: 3,
+      detectedDuplicates: 1,
+      openCriticalAlerts: 2,
+      totalCases: 6,
+      topZones: [ZoneIncidence(sector: 'Iñaquito', count: 4)],
+    ),
+  );
+
+  @override
+  Future<Result<SystemConfig>> getSystemConfig() async => const Ok(
+    SystemConfig(
+      duplicateRadiusMeters: 300,
+      duplicateWindowMinutes: 2880,
+      duplicateMinTextSimilarity: 0.1,
+      weightSeverity: 0.55,
+      weightAge: 0.25,
+      weightDistance: 0.2,
+    ),
+  );
+
+  @override
+  Future<Result<SystemConfig>> updateSystemConfig(SystemConfig config) async {
+    lastConfig = config;
+    return Ok(config);
   }
 }
 
@@ -179,6 +237,9 @@ ManagedAccount sampleAccount({
 class FakeCasesRepository implements CasesRepository {
   CaseStep? lastStatus;
   String? lastNote;
+  String? lastAssignedId;
+  String? lastAddedNote;
+  String? lastMergedDuplicateId;
 
   @override
   Future<Result<String>> updateCaseStatus(
@@ -192,6 +253,18 @@ class FakeCasesRepository implements CasesRepository {
   }
 
   @override
+  Future<Result<String>> assignCase(String id) async {
+    lastAssignedId = id;
+    return const Ok('Caso asignado.');
+  }
+
+  @override
+  Future<Result<String>> addCaseNote(String id, String note) async {
+    lastAddedNote = note;
+    return const Ok('Nota guardada.');
+  }
+
+  @override
   Future<Result<String>> discardReport(String id, String reason) async =>
       Ok(reason);
 
@@ -200,6 +273,26 @@ class FakeCasesRepository implements CasesRepository {
 
   @override
   Future<Result<List<CaseReport>>> getRescuerReports(
-    RescuerFilter filter,
-  ) async => const Ok([]);
+    RescuerFilter filter, {
+    double? lat,
+    double? lng,
+  }) async => const Ok([]);
+
+  @override
+  Future<Result<List<DuplicatePair>>> getDuplicatePairs() async => const Ok([]);
+
+  @override
+  Future<Result<String>> mergeDuplicateReports({
+    required String duplicateId,
+    required String targetId,
+  }) async {
+    lastMergedDuplicateId = duplicateId;
+    return const Ok('Reportes unidos.');
+  }
+
+  @override
+  Future<Result<String>> dismissDuplicatePair(
+    String reportAId,
+    String reportBId,
+  ) async => const Ok('Sugerencia descartada.');
 }

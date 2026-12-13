@@ -6,7 +6,11 @@ import '../../features/admin/data/datasources/admin_remote_data_source.dart';
 import '../../features/admin/data/repositories/admin_repository_impl.dart';
 import '../../features/admin/domain/repositories/admin_repository.dart';
 import '../../features/admin/domain/usecases/get_managed_accounts.dart';
+import '../../features/admin/domain/usecases/get_operational_metrics.dart';
+import '../../features/admin/domain/usecases/get_system_config.dart';
 import '../../features/admin/domain/usecases/revoke_verification.dart';
+import '../../features/admin/domain/usecases/update_account_role.dart';
+import '../../features/admin/domain/usecases/update_system_config.dart';
 import '../../features/admin/domain/usecases/verify_account.dart';
 import '../../features/admin/presentation/controllers/admin_controller.dart';
 import '../../features/auth/data/datasources/auth_local_data_source.dart';
@@ -14,6 +18,7 @@ import '../../features/auth/data/datasources/auth_remote_data_source.dart';
 import '../../features/auth/data/datasources/supabase_auth_data_source.dart';
 import '../../features/auth/data/repositories/auth_repository_impl.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
+import '../../features/auth/domain/usecases/delete_account.dart';
 import '../../features/auth/domain/usecases/login_user.dart';
 import '../../features/auth/domain/usecases/logout_user.dart';
 import '../../features/auth/domain/usecases/refresh_session.dart';
@@ -23,14 +28,20 @@ import '../../features/auth/domain/usecases/resend_confirmation_email.dart';
 import '../../features/auth/domain/usecases/reset_password.dart';
 import '../../features/auth/domain/usecases/restore_session.dart';
 import '../../features/auth/domain/usecases/social_login.dart';
+import '../../features/auth/domain/usecases/update_email.dart';
 import '../../features/auth/domain/usecases/watch_auth_events.dart';
 import '../../features/auth/presentation/controllers/session_controller.dart';
 import '../../features/cases/data/datasources/cases_remote_data_source.dart';
 import '../../features/cases/data/repositories/cases_repository_impl.dart';
 import '../../features/cases/domain/repositories/cases_repository.dart';
+import '../../features/cases/domain/usecases/add_case_note.dart';
+import '../../features/cases/domain/usecases/assign_case.dart';
 import '../../features/cases/domain/usecases/discard_report.dart';
+import '../../features/cases/domain/usecases/dismiss_duplicate_pair.dart';
+import '../../features/cases/domain/usecases/get_duplicate_pairs.dart';
 import '../../features/cases/domain/usecases/get_my_reports.dart';
 import '../../features/cases/domain/usecases/get_rescuer_reports.dart';
+import '../../features/cases/domain/usecases/merge_duplicate_reports.dart';
 import '../../features/cases/domain/usecases/update_case_status.dart';
 import '../../features/cases/presentation/controllers/cases_controller.dart';
 import '../../features/report/data/datasources/location_data_sources.dart';
@@ -93,6 +104,8 @@ Future<void> initDependencies() async {
     ..registerLazySingleton(() => RequestPasswordReset(sl()))
     ..registerLazySingleton(() => ResendConfirmationEmail(sl()))
     ..registerLazySingleton(() => ResetPassword(sl()))
+    ..registerLazySingleton(() => UpdateEmail(sl()))
+    ..registerLazySingleton(() => DeleteAccount(sl()))
     ..registerLazySingleton(() => WatchAuthEvents(sl()))
     ..registerLazySingleton(() => RestoreSession(sl()))
     ..registerLazySingleton(() => LogoutUser(sl()))
@@ -108,6 +121,8 @@ Future<void> initDependencies() async {
         logoutUser: sl(),
         refreshSession: sl(),
         resetPassword: sl(),
+        updateEmail: sl(),
+        deleteAccount: sl(),
         watchAuthEvents: sl(),
       ),
     );
@@ -152,30 +167,49 @@ Future<void> initDependencies() async {
     ..registerLazySingleton<CasesRepository>(() => CasesRepositoryImpl(sl()))
     ..registerLazySingleton(() => GetMyReports(sl()))
     ..registerLazySingleton(() => GetRescuerReports(sl()))
+    ..registerLazySingleton(() => AssignCase(sl()))
+    ..registerLazySingleton(() => AddCaseNote(sl()))
     ..registerLazySingleton(() => DiscardReport(sl()))
     ..registerLazySingleton(() => UpdateCaseStatus(sl()))
+    ..registerLazySingleton(() => GetDuplicatePairs(sl()))
+    ..registerLazySingleton(() => MergeDuplicateReports(sl()))
+    ..registerLazySingleton(() => DismissDuplicatePair(sl()))
     ..registerFactoryParam<CasesController, bool, void>(
       (rescuerPanel, _) => CasesController(
         rescuerPanel: rescuerPanel,
         getMyReports: sl(),
         getRescuerReports: sl(),
+        assignCase: sl(),
+        addCaseNote: sl(),
         discardReport: sl(),
         updateCaseStatus: sl(),
+        getDuplicatePairs: sl(),
+        mergeDuplicateReports: sl(),
+        dismissDuplicatePair: sl(),
+        detectCurrentLocation: sl(),
       ),
     );
 
-  // ── Administración de cuentas (RF01, solo ADMIN)
+  // ── Administración de cuentas y operación (RF01 / HU12 / HU13, solo ADMIN)
   sl
     ..registerLazySingleton(() => AdminRemoteDataSource(sl()))
     ..registerLazySingleton<AdminRepository>(() => AdminRepositoryImpl(sl()))
     ..registerLazySingleton(() => GetManagedAccounts(sl()))
     ..registerLazySingleton(() => VerifyAccount(sl()))
     ..registerLazySingleton(() => RevokeVerification(sl()))
+    ..registerLazySingleton(() => UpdateAccountRole(sl()))
+    ..registerLazySingleton(() => GetOperationalMetrics(sl()))
+    ..registerLazySingleton(() => GetSystemConfig(sl()))
+    ..registerLazySingleton(() => UpdateSystemConfig(sl()))
     ..registerFactory(
       () => AdminController(
         getManagedAccounts: sl(),
         verifyAccount: sl(),
         revokeVerification: sl(),
+        updateAccountRole: sl(),
+        getOperationalMetrics: sl(),
+        getSystemConfig: sl(),
+        updateSystemConfig: sl(),
       ),
     );
 

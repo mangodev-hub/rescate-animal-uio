@@ -11,9 +11,12 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/report_ui.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/brand_widgets.dart';
+import '../../../../core/widgets/huellas_mascot.dart';
+import '../../../../core/widgets/motion_widgets.dart';
 import '../../../auth/domain/entities/app_user.dart';
 import '../../../auth/presentation/controllers/session_controller.dart';
 import '../../domain/entities/case_report.dart';
+import '../../domain/entities/duplicate_pair.dart';
 import '../controllers/cases_controller.dart';
 
 /// Crea el controlador de una lista (inyectado desde el contenedor de dependencias).
@@ -23,13 +26,15 @@ typedef CasesControllerFactory = CasesController Function({
 
 extension on RescuerFilter {
   String get label => switch (this) {
+    RescuerFilter.porPrioridad => 'Por prioridad',
+    RescuerFilter.asignados => 'Asignados',
+    RescuerFilter.posiblesDuplicados => 'Posibles duplicados',
     RescuerFilter.porVerificar => 'Por verificar',
-    RescuerFilter.activos => 'Activos',
     RescuerFilter.todos => 'Todos',
   };
 }
 
-/// «Casos»: historial del usuario y panel del rescatista verificado.
+/// «Casos»: historial del usuario y panel operativo del rescatista (HU09–HU11).
 class CasesPage extends StatefulWidget {
   const CasesPage({super.key});
 
@@ -93,37 +98,34 @@ class _LoggedOutView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const BrandHeroBanner(
-              tagline: 'Tus casos y alertas,\nen un solo lugar.',
-              chipText: 'Ciudadanos y rescatistas',
-              icon: Icons.folder_shared_rounded,
-              compact: true,
-            ),
-            const SizedBox(height: 26),
-            Text(
-              'Mis casos',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Inicia sesión para ver el historial de tus reportes o, si eres rescatista verificado, la bandeja de alertas.',
-              style: GoogleFonts.geist(
-                color: AppColors.muted,
-                fontSize: 15,
-                height: 1.45,
+            ScreenHeader(
+              eyebrow: 'CIUDADANOS Y RESCATISTAS',
+              title: 'Mis casos',
+              subtitle:
+                  'Inicia sesión para ver tus reportes o, si eres rescatista verificado, gestionar alertas.',
+              trailing: const HuellasMascot(
+                mood: MascotMood.curious,
+                size: 56,
               ),
             ),
             const SizedBox(height: 20),
-            GradientButton(
-              label: 'Iniciar sesión',
-              icon: Icons.login_rounded,
-              onPressed: () => context.go('/cuenta'),
-            ),
-            const SizedBox(height: 12),
-            PillButton(
-              label: 'Tengo un código de seguimiento',
-              icon: Icons.qr_code_2_rounded,
-              onPressed: () => context.go('/seguimiento'),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  GradientButton(
+                    label: 'Iniciar sesión',
+                    icon: Icons.login_rounded,
+                    onPressed: () => context.go('/cuenta'),
+                  ),
+                  const SizedBox(height: 12),
+                  PillButton(
+                    label: 'Tengo un código de seguimiento',
+                    icon: Icons.qr_code_2_rounded,
+                    onPressed: () => context.go('/seguimiento'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -149,6 +151,7 @@ class _CaseListState extends State<_CaseList> {
   _MineFilter _mineFilter = _MineFilter.todos;
 
   List<CaseReport> get _reports => _controller.reports;
+  List<DuplicatePair> get _pairs => _controller.duplicatePairs;
   bool get _loading => _controller.loading;
   Failure? get _error => _controller.failure;
 
@@ -177,6 +180,10 @@ class _CaseListState extends State<_CaseList> {
 
   Future<void> _load() => _controller.load();
 
+  Future<void> _assign(CaseReport report) async {
+    await _runAction(_controller.assign(report.id));
+  }
+
   Future<void> _discard(CaseReport report) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -202,20 +209,65 @@ class _CaseListState extends State<_CaseList> {
     await _runAction(_controller.discard(report.id));
   }
 
-  Future<void> _updateStatus(CaseReport report) async {
-    final result = await showModalBottomSheet<(CaseStep, String)>(
+  Future<void> _openAttentionSheet(CaseReport report) async {
+    final result = await showModalBottomSheet<_AttentionAction>(
       context: context,
       isScrollControlled: true,
       constraints: const BoxConstraints(maxWidth: 560),
-      builder: (_) => _StatusSheet(options: nextCaseSteps(report.status)),
+      builder: (_) => _AttentionSheet(
+        currentStatus: report.status,
+        options: nextCaseSteps(report.status),
+      ),
     );
     if (result == null) return;
+    if (result.nextStep == null) {
+      await _runAction(_controller.addNote(report.id, result.note));
+    } else {
+      await _runAction(
+        _controller.updateStatus(
+          report.id,
+          result.nextStep!,
+          result.note,
+          currentStatus: report.status,
+        ),
+      );
+    }
+  }
+
+  Future<void> _mergePair(DuplicatePair pair) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Unir reportes en un solo caso?'),
+        content: Text(
+          'Se consolidará ${pair.reportB.trackingCode} dentro de ${pair.reportA.trackingCode}, heredando la gravedad más alta y sumando los reportes unidos.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Unir reportes'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
     await _runAction(
-      _controller.updateStatus(
-        report.id,
-        result.$1,
-        result.$2,
-        currentStatus: report.status,
+      _controller.mergePair(
+        duplicateId: pair.reportB.id,
+        targetId: pair.reportA.id,
+      ),
+    );
+  }
+
+  Future<void> _dismissPair(DuplicatePair pair) async {
+    await _runAction(
+      _controller.dismissPair(
+        reportAId: pair.reportA.id,
+        reportBId: pair.reportB.id,
       ),
     );
   }
@@ -238,9 +290,14 @@ class _CaseListState extends State<_CaseList> {
 
   @override
   Widget build(BuildContext context) {
+    final showingDuplicates =
+        widget.rescuerPanel &&
+        _controller.filter == RescuerFilter.posiblesDuplicados;
     final title = widget.rescuerPanel ? 'Panel de rescate' : 'Mis casos';
-    final subtitle = widget.rescuerPanel
-        ? 'Alertas ordenadas por prioridad. Revisa las fotos por verificar y actualiza el avance.'
+    final subtitle = showingDuplicates
+        ? 'Pares de reportes cercanos con descripción similar (Haversine + similitud del coseno).'
+        : widget.rescuerPanel
+        ? 'Alertas ordenadas por prioridad multicriterio (gravedad, antigüedad y distancia).'
         : 'Reportes que enviaste con tu cuenta. Toca uno para ver su estado.';
 
     return RefreshIndicator(
@@ -302,6 +359,30 @@ class _CaseListState extends State<_CaseList> {
                         : null,
                     message: _error!.message,
                   )
+                else if (showingDuplicates)
+                  _pairs.isEmpty
+                      ? const _EmptyState(rescuer: true, duplicates: true)
+                      : Column(
+                          children: [
+                            for (var i = 0; i < _pairs.length; i++)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 14),
+                                child: FadeSlideIn(
+                                  key: ValueKey(
+                                    '${_pairs[i].reportA.id}-${_pairs[i].reportB.id}',
+                                  ),
+                                  delay: Duration(
+                                    milliseconds: (i * 45).clamp(0, 270),
+                                  ),
+                                  child: _DuplicatePairCard(
+                                    pair: _pairs[i],
+                                    onMerge: () => _mergePair(_pairs[i]),
+                                    onDismiss: () => _dismissPair(_pairs[i]),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        )
                 else if (_visible.isEmpty)
                   _EmptyState(rescuer: widget.rescuerPanel)
                 else
@@ -315,14 +396,24 @@ class _CaseListState extends State<_CaseList> {
                         spacing: 14,
                         runSpacing: 14,
                         children: [
-                          for (final report in _visible)
+                          for (var i = 0; i < _visible.length; i++)
                             SizedBox(
                               width: width,
-                              child: _CaseCard(
-                                report: report,
-                                rescuerPanel: widget.rescuerPanel,
-                                onDiscard: () => _discard(report),
-                                onUpdateStatus: () => _updateStatus(report),
+                              child: FadeSlideIn(
+                                key: ValueKey(_visible[i].id),
+                                delay: Duration(
+                                  milliseconds: (i * 45).clamp(0, 270),
+                                ),
+                                offset: const Offset(0, 14),
+                                child: _CaseCard(
+                                  rank: widget.rescuerPanel ? i + 1 : null,
+                                  report: _visible[i],
+                                  rescuerPanel: widget.rescuerPanel,
+                                  onAssign: () => _assign(_visible[i]),
+                                  onDiscard: () => _discard(_visible[i]),
+                                  onUpdateStatus: () =>
+                                      _openAttentionSheet(_visible[i]),
+                                ),
                               ),
                             ),
                         ],
@@ -347,16 +438,188 @@ enum _MineFilter {
   final String label;
 }
 
+class _DuplicatePairCard extends StatelessWidget {
+  const _DuplicatePairCard({
+    required this.pair,
+    required this.onMerge,
+    required this.onDismiss,
+  });
+
+  final DuplicatePair pair;
+  final VoidCallback onMerge;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final simPct = pair.textSimilarity == null
+        ? 'Sin texto comparable'
+        : 'Similitud ${(pair.textSimilarity! * 100).round()}%';
+    final timeLabel = pair.timeDiffMinutes < 60
+        ? 'Dif. ${pair.timeDiffMinutes} min'
+        : 'Dif. ${(pair.timeDiffMinutes / 60).toStringAsFixed(1)} h';
+
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              StatusPill(
+                label: 'A ${pair.distanceMeters} m',
+                icon: Icons.near_me_rounded,
+                color: AppColors.leaf,
+                background: AppColors.leafSoft,
+              ),
+              StatusPill(
+                label: timeLabel,
+                icon: Icons.schedule_rounded,
+                color: AppColors.terracottaDeep,
+                background: AppColors.warm,
+              ),
+              StatusPill(
+                label: simPct,
+                icon: Icons.text_fields_rounded,
+                color: AppColors.forestDeep,
+                background: AppColors.forestSoft,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final sideBySide = constraints.maxWidth >= 560;
+              final first = _PairItem(title: 'Caso principal sugerido', item: pair.reportA);
+              final second = _PairItem(title: 'Posible duplicado', item: pair.reportB);
+              if (sideBySide) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: first),
+                    const SizedBox(width: 12),
+                    Expanded(child: second),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [first, const SizedBox(height: 10), second],
+              );
+            },
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: GradientButton(
+                  label: 'Unir reportes',
+                  icon: Icons.merge_type_rounded,
+                  height: 46,
+                  onPressed: onMerge,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: PillButton(
+                  label: 'Son distintos',
+                  icon: Icons.call_split_rounded,
+                  height: 46,
+                  onPressed: onDismiss,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PairItem extends StatelessWidget {
+  const _PairItem({required this.title, required this.item});
+
+  final String title;
+  final DuplicatePairReport item;
+
+  @override
+  Widget build(BuildContext context) {
+    final severity = item.severity;
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: () => context.go('/seguimiento/${item.trackingCode}'),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.field,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: ReportPhoto(path: item.photoUrl, size: 68),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$title · ${item.trackingCode}',
+                    style: GoogleFonts.geist(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    item.description ?? 'Reporte rápido',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${item.sector ?? 'Quito'} · ${timeAgo(item.createdAt)}'
+                    '${severity != null ? ' · ${severity.label}' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.geist(
+                      fontSize: 12,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _CaseCard extends StatelessWidget {
   const _CaseCard({
     required this.report,
     required this.rescuerPanel,
+    required this.onAssign,
     required this.onDiscard,
     required this.onUpdateStatus,
+    this.rank,
   });
 
+  final int? rank;
   final CaseReport report;
   final bool rescuerPanel;
+  final VoidCallback onAssign;
   final VoidCallback onDiscard;
   final VoidCallback onUpdateStatus;
 
@@ -365,6 +628,11 @@ class _CaseCard extends StatelessWidget {
     final status = caseStatusStyle(report.status);
     final verification = verificationStyle(report.verificationStatus);
     final severity = report.severity;
+    final distanceLabel = report.distanceMeters == null
+        ? null
+        : report.distanceMeters! < 1000
+        ? '${report.distanceMeters} m'
+        : '${(report.distanceMeters! / 1000).toStringAsFixed(1)} km';
 
     return AppCard(
       padding: const EdgeInsets.all(14),
@@ -409,8 +677,34 @@ class _CaseCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Text(report.trackingCode, style: AppTheme.mono(12.5)),
-                          const Spacer(),
+                          if (rank != null) ...[
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.ink,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '#$rank',
+                                style: GoogleFonts.plusJakartaSans(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Expanded(
+                            child: Text(
+                              report.trackingCode,
+                              style: AppTheme.mono(12.5),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                           StatusPill(
                             label: status.label,
                             color: status.color,
@@ -439,6 +733,21 @@ class _CaseCard extends StatelessWidget {
                               icon: severity.icon,
                               color: severity.color,
                               background: severity.background,
+                            ),
+                          if (rescuerPanel && report.priorityScore != null)
+                            StatusPill(
+                              label:
+                                  'Prioridad ${report.priorityScore!.toStringAsFixed(0)} pts',
+                              icon: Icons.bolt_rounded,
+                              color: AppColors.ink,
+                              background: AppColors.sand,
+                            ),
+                          if (distanceLabel != null)
+                            StatusPill(
+                              label: 'A $distanceLabel',
+                              icon: Icons.near_me_rounded,
+                              color: AppColors.leaf,
+                              background: AppColors.leafSoft,
                             ),
                           for (final c in report.conditions)
                             StatusPill(
@@ -509,8 +818,19 @@ class _CaseCard extends StatelessWidget {
               '${report.linkedReportsCount > 0 ? ' · +${report.linkedReportsCount} reporte(s) unidos' : ''}',
               style: GoogleFonts.geist(fontSize: 12, color: AppColors.muted),
             ),
+            if (report.assignedToName != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Asignado a: ${report.assignedToName}',
+                style: GoogleFonts.geist(
+                  fontSize: 12.5,
+                  color: AppColors.leaf,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
             if (report.lastNote != null) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Text(
                 'Nota: ${report.lastNote}',
                 style: GoogleFonts.geist(
@@ -521,7 +841,7 @@ class _CaseCard extends StatelessWidget {
               ),
             ],
             if (report.discardReason != null) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Text(
                 'Motivo de descarte: ${report.discardReason}',
                 style: GoogleFonts.geist(
@@ -531,33 +851,53 @@ class _CaseCard extends StatelessWidget {
                 ),
               ),
             ],
-            if (report.canAdvance || report.canBeDiscarded) ...[
+            if (report.canBeAssigned ||
+                report.canAdvance ||
+                report.canAddNote ||
+                report.canBeDiscarded) ...[
               const SizedBox(height: 12),
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  if (report.canAdvance)
-                    Expanded(
+                  if (report.canBeAssigned)
+                    SizedBox(
+                      width: 175,
+                      child: PillButton(
+                        label: 'Asignarme este caso',
+                        icon: Icons.person_add_alt_1_rounded,
+                        height: 44,
+                        foreground: AppColors.leaf,
+                        background: AppColors.leafSoft,
+                        borderColor: AppColors.leafLine,
+                        onPressed: onAssign,
+                      ),
+                    ),
+                  if (report.canAdvance || report.canAddNote)
+                    SizedBox(
+                      width: 185,
                       child: GradientButton(
-                        label: 'Actualizar estado',
-                        icon: Icons.update_rounded,
-                        height: 46,
+                        label: report.canAdvance
+                            ? 'Atender / Nota'
+                            : 'Guardar nota',
+                        icon: Icons.edit_note_rounded,
+                        height: 44,
                         onPressed: onUpdateStatus,
                       ),
                     ),
-                  if (report.canBeDiscarded) ...[
-                    if (report.canAdvance) const SizedBox(width: 10),
-                    Expanded(
+                  if (report.canBeDiscarded)
+                    SizedBox(
+                      width: 185,
                       child: PillButton(
-                        label: 'No es un animal',
+                        label: 'Descartar: no es un animal',
                         icon: Icons.delete_outline_rounded,
-                        height: 46,
+                        height: 44,
                         foreground: AppColors.brick,
                         background: AppColors.brickSoft,
                         borderColor: AppColors.brickLine,
                         onPressed: onDiscard,
                       ),
                     ),
-                  ],
                 ],
               ),
             ],
@@ -568,25 +908,51 @@ class _CaseCard extends StatelessWidget {
   }
 }
 
-/// RF08: el rescatista elige el nuevo estado y deja una nota pública.
-class _StatusSheet extends StatefulWidget {
-  const _StatusSheet({required this.options});
+class _AttentionAction {
+  const _AttentionAction({required this.note, this.nextStep});
 
-  /// Solo los pasos posteriores al estado actual (RF08).
+  final CaseStep? nextStep;
+  final String note;
+}
+
+/// HU11 / RF08: permite avanzar el estado o guardar una nota de bitácora sin cambiarlo.
+class _AttentionSheet extends StatefulWidget {
+  const _AttentionSheet({required this.currentStatus, required this.options});
+
+  final String currentStatus;
   final List<CaseStep> options;
 
   @override
-  State<_StatusSheet> createState() => _StatusSheetState();
+  State<_AttentionSheet> createState() => _AttentionSheetState();
 }
 
-class _StatusSheetState extends State<_StatusSheet> {
-  late CaseStep _selected = widget.options.first;
+class _AttentionSheetState extends State<_AttentionSheet> {
+  CaseStep? _selected;
   final _note = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = widget.options.isNotEmpty ? widget.options.first : null;
+  }
 
   @override
   void dispose() {
     _note.dispose();
     super.dispose();
+  }
+
+  void _saveNoteOnly() {
+    final text = _note.text.trim();
+    if (text.length < 3) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Escribe una nota de al menos 3 caracteres.'),
+        ),
+      );
+      return;
+    }
+    Navigator.of(context).pop(_AttentionAction(note: text));
   }
 
   @override
@@ -595,87 +961,106 @@ class _StatusSheetState extends State<_StatusSheet> {
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
-        0,
+        16,
         20,
         20 + MediaQuery.viewInsetsOf(context).bottom,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Actualizar estado',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'El ciudadano verá el cambio y tu nota al consultar su código.',
-            style: GoogleFonts.geist(color: AppColors.muted),
-          ),
-          const SizedBox(height: 16),
-          for (final step in options)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                onTap: () => setState(() => _selected = step),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  side: BorderSide(
-                    color: _selected == step ? AppColors.leaf : AppColors.line,
-                    width: 1.4,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Atención y bitácora del caso',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'El ciudadano verá las actualizaciones al consultar su código.',
+              style: GoogleFonts.geist(color: AppColors.muted),
+            ),
+            const SizedBox(height: 14),
+            for (final step in options)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  onTap: () => setState(() => _selected = step),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(
+                      color: _selected == step
+                          ? AppColors.leaf
+                          : AppColors.line,
+                      width: 1.4,
+                    ),
+                  ),
+                  tileColor: _selected == step
+                      ? AppColors.forestTint
+                      : AppColors.surface,
+                  leading: Icon(step.icon, color: AppColors.forestDeep),
+                  title: Text(
+                    step.label,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: Text(step.description),
+                  trailing: Icon(
+                    _selected == step
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_off_rounded,
+                    color: _selected == step
+                        ? AppColors.leaf
+                        : AppColors.forestMist,
                   ),
                 ),
-                tileColor: _selected == step
-                    ? AppColors.forestTint
-                    : AppColors.surface,
-                leading: Icon(step.icon, color: AppColors.forestDeep),
-                title: Text(
-                  step.label,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w700,
-                  ),
+              ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _note,
+              minLines: 2,
+              maxLines: 4,
+              maxLength: 500,
+              decoration: InputDecoration(
+                hintText: 'Nota pública (ej. «Voy en camino, llego en 15 min»)',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: BorderSide.none,
                 ),
-                subtitle: Text(step.description),
-                trailing: Icon(
-                  _selected == step
-                      ? Icons.radio_button_checked_rounded
-                      : Icons.radio_button_off_rounded,
-                  color: _selected == step
-                      ? AppColors.leaf
-                      : AppColors.forestMist,
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: const BorderSide(
+                    color: AppColors.leaf,
+                    width: 1.5,
+                  ),
                 ),
               ),
             ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _note,
-            minLines: 2,
-            maxLines: 4,
-            maxLength: 500,
-            decoration: InputDecoration(
-              hintText: 'Nota pública (ej. «Voy en camino, llego en 15 min»)',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(22),
-                borderSide: BorderSide.none,
+            const SizedBox(height: 8),
+            if (_selected != null) ...[
+              GradientButton(
+                label: 'Cambiar a «${_selected!.label}»',
+                icon: Icons.check_rounded,
+                onPressed: () => Navigator.of(context).pop(
+                  _AttentionAction(
+                    nextStep: _selected,
+                    note: _note.text.trim(),
+                  ),
+                ),
               ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(22),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(22),
-                borderSide: const BorderSide(color: AppColors.leaf, width: 1.5),
-              ),
+              const SizedBox(height: 10),
+            ],
+            PillButton(
+              label: 'Guardar nota (mantener estado)',
+              icon: Icons.note_add_outlined,
+              onPressed: _saveNoteOnly,
             ),
-          ),
-          const SizedBox(height: 8),
-          GradientButton(
-            label: 'Guardar cambio',
-            icon: Icons.check_rounded,
-            onPressed: () =>
-                Navigator.of(context).pop((_selected, _note.text.trim())),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -707,11 +1092,19 @@ class _Segmented extends StatelessWidget {
             gradient: selected ? AppColors.brandGradient : null,
             borderRadius: BorderRadius.circular(999),
           ),
-          child: Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(
-              fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : AppColors.muted,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.w700,
+                  color: selected ? Colors.white : AppColors.muted,
+                ),
+              ),
             ),
           ),
         ),
@@ -756,9 +1149,10 @@ class _FilterPill extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.rescuer});
+  const _EmptyState({required this.rescuer, this.duplicates = false});
 
   final bool rescuer;
+  final bool duplicates;
 
   @override
   Widget build(BuildContext context) {
@@ -771,10 +1165,12 @@ class _EmptyState extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Icon(Icons.pets_rounded, size: 40, color: AppColors.forestMist),
-          const SizedBox(height: 10),
+          const HuellasMascot(mood: MascotMood.idle, size: 96),
+          const SizedBox(height: 12),
           Text(
-            rescuer
+            duplicates
+                ? 'No hay posibles duplicados pendientes por revisar.'
+                : rescuer
                 ? 'No hay reportes en esta vista.'
                 : 'Aún no has enviado reportes con tu cuenta.',
             textAlign: TextAlign.center,

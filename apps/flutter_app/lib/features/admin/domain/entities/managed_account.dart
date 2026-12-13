@@ -1,6 +1,6 @@
 import '../../../auth/domain/entities/app_user.dart';
 
-/// Cuenta de rescatista o fundación que el administrador puede verificar (RF01).
+/// Cuenta de usuario gestionable desde el panel administrativo (RF01 / HU13).
 class ManagedAccount {
   const ManagedAccount({
     required this.id,
@@ -27,12 +27,14 @@ class ManagedAccount {
   bool get isVerified => status == AccountStatus.activo;
 }
 
-/// Filtros de la bandeja de verificación.
+/// Filtros de la bandeja de administración de cuentas (RF01 / HU13).
 enum AccountFilter {
-  pendientes('PENDIENTE_VERIFICACION'),
-  verificadas('ACTIVO'),
-  todas('');
+  pendientes('PENDIENTE_VERIFICACION', includeAll: false),
+  verificadas('ACTIVO', includeAll: false),
+  todasRescate('', includeAll: false),
+  todosUsuarios('', includeAll: true);
 
-  const AccountFilter(this.api);
+  const AccountFilter(this.api, {required this.includeAll});
   final String api;
+  final bool includeAll;
 }

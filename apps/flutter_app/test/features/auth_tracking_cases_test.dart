@@ -2,11 +2,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:huellas_uio/core/domain/report_enums.dart';
 import 'package:huellas_uio/core/error/exceptions.dart';
 import 'package:huellas_uio/core/error/failures.dart';
+import 'package:huellas_uio/core/result/result.dart';
 import 'package:huellas_uio/features/auth/domain/entities/app_user.dart';
+import 'package:huellas_uio/features/auth/domain/entities/auth_session.dart';
+import 'package:huellas_uio/features/auth/domain/usecases/delete_account.dart';
+import 'package:huellas_uio/features/auth/domain/usecases/login_user.dart';
+import 'package:huellas_uio/features/auth/domain/usecases/logout_user.dart';
+import 'package:huellas_uio/features/auth/domain/usecases/refresh_session.dart';
 import 'package:huellas_uio/features/auth/domain/usecases/register_user.dart';
+import 'package:huellas_uio/features/auth/domain/usecases/request_password_reset.dart';
 import 'package:huellas_uio/features/auth/domain/usecases/resend_confirmation_email.dart';
 import 'package:huellas_uio/features/auth/domain/usecases/reset_password.dart';
+import 'package:huellas_uio/features/auth/domain/usecases/restore_session.dart';
 import 'package:huellas_uio/features/auth/domain/usecases/social_login.dart';
+import 'package:huellas_uio/features/auth/domain/usecases/update_email.dart';
+import 'package:huellas_uio/features/auth/domain/usecases/watch_auth_events.dart';
+import 'package:huellas_uio/features/auth/presentation/controllers/session_controller.dart';
+import 'package:huellas_uio/features/cases/domain/usecases/add_case_note.dart';
+import 'package:huellas_uio/features/cases/domain/usecases/assign_case.dart';
+import 'package:huellas_uio/features/cases/domain/usecases/merge_duplicate_reports.dart';
 import 'package:huellas_uio/features/cases/domain/usecases/update_case_status.dart';
 import 'package:huellas_uio/features/tracking/data/models/tracking_info_model.dart';
 import 'package:huellas_uio/features/tracking/domain/usecases/get_case_status.dart';
@@ -84,6 +98,29 @@ void main() {
       expect(result.failureOrNull, isA<ValidationFailure>());
       expect(repo.socialCalls, 0);
     });
+
+    test('expone authError si falla restaurar sesión tras volver de OAuth', () async {
+      final repo = _FailingRestoreAuthRepository();
+      final controller = SessionController(
+        loginUser: LoginUser(repo),
+        registerUser: RegisterUser(repo),
+        socialLogin: SocialLogin(repo),
+        requestPasswordReset: RequestPasswordReset(repo),
+        resendConfirmationEmail: ResendConfirmationEmail(repo),
+        restoreSession: RestoreSession(repo),
+        logoutUser: LogoutUser(repo),
+        refreshSession: RefreshSession(repo),
+        resetPassword: ResetPassword(repo),
+        updateEmail: UpdateEmail(repo),
+        deleteAccount: DeleteAccount(repo),
+        watchAuthEvents: WatchAuthEvents(repo),
+      );
+
+      await controller.restore();
+
+      expect(controller.isLoggedIn, isFalse);
+      expect(controller.authError, contains('No hay conexión'));
+    });
   });
 
   group('RF01 · Verificación de correo', () {
@@ -159,6 +196,65 @@ void main() {
       );
       expect(result.isOk, isTrue);
       expect(repo.lastNewPassword, '12345678');
+    });
+  });
+
+  group('RF01 · Gestión de cuenta (correo y baja)', () {
+    test('UpdateEmail rechaza correo inválido o igual al actual sin llamar al servidor', () async {
+      final repo = FakeAuthRepository();
+      final badFormat = await UpdateEmail(repo)(
+        const UpdateEmailParams(
+          email: 'correo-mal',
+          currentEmail: 'carlos@quito.ec',
+        ),
+      );
+      final sameEmail = await UpdateEmail(repo)(
+        const UpdateEmailParams(
+          email: ' CARLOS@QUITO.EC ',
+          currentEmail: 'carlos@quito.ec',
+        ),
+      );
+      expect(badFormat.failureOrNull, isA<ValidationFailure>());
+      expect(sameEmail.failureOrNull, isA<ValidationFailure>());
+      expect(repo.lastUpdatedEmail, isNull);
+    });
+
+    test('UpdateEmail normaliza y solicita cambio cuando el correo es nuevo', () async {
+      final repo = FakeAuthRepository();
+      final result = await UpdateEmail(repo)(
+        const UpdateEmailParams(
+          email: '  Nuevo@Quito.EC ',
+          currentEmail: 'carlos@quito.ec',
+        ),
+      );
+      expect(result.isOk, isTrue);
+      expect(repo.lastUpdatedEmail, 'nuevo@quito.ec');
+    });
+
+    test('DeleteAccount llama al repositorio y limpia la sesión activa', () async {
+      final repo = _ActiveSessionAuthRepository();
+      final controller = SessionController(
+        loginUser: LoginUser(repo),
+        registerUser: RegisterUser(repo),
+        socialLogin: SocialLogin(repo),
+        requestPasswordReset: RequestPasswordReset(repo),
+        resendConfirmationEmail: ResendConfirmationEmail(repo),
+        restoreSession: RestoreSession(repo),
+        logoutUser: LogoutUser(repo),
+        refreshSession: RefreshSession(repo),
+        resetPassword: ResetPassword(repo),
+        updateEmail: UpdateEmail(repo),
+        deleteAccount: DeleteAccount(repo),
+        watchAuthEvents: WatchAuthEvents(repo),
+      );
+
+      await controller.restore();
+      expect(controller.isLoggedIn, isTrue);
+
+      final deleted = await controller.deleteAccount();
+      expect(deleted.isOk, isTrue);
+      expect(repo.deleteAccountCalls, 1);
+      expect(controller.isLoggedIn, isFalse);
     });
   });
 
@@ -296,4 +392,50 @@ void main() {
       expect(repo.lastNote, 'Voy en camino');
     });
   });
+
+  group('HU10/HU11 · Asignación, Bitácora y Unión de Duplicados', () {
+    test('AddCaseNote valida longitud mínima y guarda nota limpia', () async {
+      final repo = FakeCasesRepository();
+      final invalid = await AddCaseNote(repo)(
+        const AddCaseNoteParams(reportId: 'r1', note: 'ok'),
+      );
+      expect(invalid.failureOrNull, isA<ValidationFailure>());
+
+      final valid = await AddCaseNote(repo)(
+        const AddCaseNoteParams(reportId: 'r1', note: '  En camino  '),
+      );
+      expect(valid.isOk, isTrue);
+      expect(repo.lastAddedNote, 'En camino');
+    });
+
+    test('AssignCase y MergeDuplicateReports delegan correctamente', () async {
+      final repo = FakeCasesRepository();
+      expect((await AssignCase(repo)('r1')).isOk, isTrue);
+      expect(repo.lastAssignedId, 'r1');
+
+      final same = await MergeDuplicateReports(repo)(
+        const MergeDuplicateParams(duplicateId: 'r1', targetId: 'r1'),
+      );
+      expect(same.failureOrNull, isA<ValidationFailure>());
+
+      final merged = await MergeDuplicateReports(repo)(
+        const MergeDuplicateParams(duplicateId: 'r2', targetId: 'r1'),
+      );
+      expect(merged.isOk, isTrue);
+      expect(repo.lastMergedDuplicateId, 'r2');
+    });
+  });
+}
+
+class _FailingRestoreAuthRepository extends FakeAuthRepository {
+  @override
+  Future<Result<AuthSession?>> restoreSession() async => const Err(
+    NetworkFailure('No hay conexión con el servidor.'),
+  );
+}
+
+class _ActiveSessionAuthRepository extends FakeAuthRepository {
+  @override
+  Future<Result<AuthSession?>> restoreSession() async =>
+      const Ok(AuthSession(token: 'jwt', user: sampleUser));
 }
