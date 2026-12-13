@@ -54,11 +54,14 @@ model User {
   isAnonymous      Boolean       @default(false) @map("is_anonymous")
   emailConfirmedAt DateTime?     @map("email_confirmed_at")
   profileCompleted Boolean       @default(false) @map("profile_completed")
-  createdAt        DateTime      @default(now()) @map("created_at")
-  updatedAt        DateTime      @default(now()) @updatedAt @map("updated_at")
+  createdAt        DateTime                 @default(now()) @map("created_at")
+  updatedAt        DateTime                 @default(now()) @updatedAt @map("updated_at")
   reports          Report[]
+  assignedReports  Report[]                 @relation("AssignedReports")
   notes            ReportNote[]
   photoUploads     PhotoUpload[]
+  dismissedPairs   DismissedDuplicatePair[]
+  updatedConfigs   SystemConfig[]
 
   @@index([role, status])
   @@map("users")
@@ -102,11 +105,19 @@ model Report {
   userId String? @map("user_id") @db.Uuid
   user   User?   @relation(fields: [userId], references: [id])
 
-  notes        ReportNote[]
-  photoUploads PhotoUpload[]
+  // HU11: asignación operativa a un rescatista o fundación verificada.
+  assignedToId String?   @map("assigned_to_id") @db.Uuid
+  assignedAt   DateTime? @map("assigned_at")
+  assignedTo   User?     @relation("AssignedReports", fields: [assignedToId], references: [id])
+
+  notes         ReportNote[]
+  photoUploads  PhotoUpload[]
+  dismissedAsA  DismissedDuplicatePair[] @relation("DismissedReportA")
+  dismissedAsB  DismissedDuplicatePair[] @relation("DismissedReportB")
 
   @@index([createdAt])
   @@index([userId])
+  @@index([assignedToId])
   @@index([parentReportId])
   @@map("reports")
 }
@@ -148,4 +159,35 @@ model PhotoUpload {
 
   @@index([uploaderKey, createdAt])
   @@map("photo_uploads")
+}
+
+// HU10: pares de reportes marcados como «Son distintos» en el panel de rescate.
+model DismissedDuplicatePair {
+  id            String   @id @default(uuid())
+  reportAId     String   @map("report_a_id")
+  reportBId     String   @map("report_b_id")
+  reportA       Report   @relation("DismissedReportA", fields: [reportAId], references: [id], onDelete: Cascade)
+  reportB       Report   @relation("DismissedReportB", fields: [reportBId], references: [id], onDelete: Cascade)
+  dismissedById String?  @map("dismissed_by_id") @db.Uuid
+  dismissedBy   User?    @relation(fields: [dismissedById], references: [id])
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@unique([reportAId, reportBId])
+  @@map("dismissed_duplicate_pairs")
+}
+
+// HU12: parámetros configurables de duplicados y priorización multicriterio.
+model SystemConfig {
+  id                         String   @id @default("default")
+  duplicateRadiusMeters      Int      @default(300) @map("duplicate_radius_meters")
+  duplicateWindowMinutes     Int      @default(2880) @map("duplicate_window_minutes")
+  duplicateMinTextSimilarity Float    @default(0.10) @map("duplicate_min_text_similarity")
+  weightSeverity             Float    @default(0.55) @map("weight_severity")
+  weightAge                  Float    @default(0.25) @map("weight_age")
+  weightDistance             Float    @default(0.20) @map("weight_distance")
+  updatedAt                  DateTime @default(now()) @updatedAt @map("updated_at")
+  updatedById                String?  @map("updated_by_id") @db.Uuid
+  updatedBy                  User?    @relation(fields: [updatedById], references: [id])
+
+  @@map("system_config")
 }
