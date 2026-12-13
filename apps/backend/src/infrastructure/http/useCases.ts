@@ -1,6 +1,11 @@
 import type { ChangeAccountVerification } from "../../application/use-cases/admin/ChangeAccountVerification";
+import type { GetOperationalMetrics } from "../../application/use-cases/admin/GetOperationalMetrics";
+import type { GetSystemConfig } from "../../application/use-cases/admin/GetSystemConfig";
 import type { ListManagedAccounts } from "../../application/use-cases/admin/ListManagedAccounts";
+import type { UpdateAccountRole } from "../../application/use-cases/admin/UpdateAccountRole";
+import type { UpdateSystemConfig } from "../../application/use-cases/admin/UpdateSystemConfig";
 import type { CompleteProfile } from "../../application/use-cases/auth/CompleteProfile";
+import type { DeleteMyAccount } from "../../application/use-cases/auth/DeleteMyAccount";
 import type { GetCurrentProfile } from "../../application/use-cases/auth/GetCurrentProfile";
 import type { CheckDuplicates } from "../../application/use-cases/reports/CheckDuplicates";
 import type { ClaimAnonymousReports } from "../../application/use-cases/reports/ClaimAnonymousReports";
@@ -9,14 +14,20 @@ import type { ListMyReports } from "../../application/use-cases/reports/ListMyRe
 import type { ResolveSector } from "../../application/use-cases/reports/ResolveSector";
 import type { TrackReport } from "../../application/use-cases/reports/TrackReport";
 import type { UploadReportPhoto } from "../../application/use-cases/reports/UploadReportPhoto";
+import type { AddCaseNote } from "../../application/use-cases/rescuer/AddCaseNote";
+import type { AssignCase } from "../../application/use-cases/rescuer/AssignCase";
 import type { DiscardReport } from "../../application/use-cases/rescuer/DiscardReport";
+import type { DismissDuplicatePair } from "../../application/use-cases/rescuer/DismissDuplicatePair";
+import type { ListDuplicatePairs } from "../../application/use-cases/rescuer/ListDuplicatePairs";
 import type { ListRescuerReports } from "../../application/use-cases/rescuer/ListRescuerReports";
+import type { MergeDuplicateReports } from "../../application/use-cases/rescuer/MergeDuplicateReports";
 import type { UpdateCaseStatus } from "../../application/use-cases/rescuer/UpdateCaseStatus";
 
 /** Casos de uso que la capa HTTP expone como endpoints. */
 export interface UseCases {
   getCurrentProfile: GetCurrentProfile;
   completeProfile: CompleteProfile;
+  deleteMyAccount: DeleteMyAccount;
   uploadReportPhoto: UploadReportPhoto;
   resolveSector: ResolveSector;
   checkDuplicates: CheckDuplicates;
@@ -25,8 +36,17 @@ export interface UseCases {
   listMyReports: ListMyReports;
   claimAnonymousReports: ClaimAnonymousReports;
   listRescuerReports: ListRescuerReports;
+  assignCase: AssignCase;
+  addCaseNote: AddCaseNote;
   updateCaseStatus: UpdateCaseStatus;
   discardReport: DiscardReport;
+  listDuplicatePairs: ListDuplicatePairs;
+  mergeDuplicateReports: MergeDuplicateReports;
+  dismissDuplicatePair: DismissDuplicatePair;
   listManagedAccounts: ListManagedAccounts;
   changeAccountVerification: ChangeAccountVerification;
+  updateAccountRole: UpdateAccountRole;
+  getOperationalMetrics: GetOperationalMetrics;
+  getSystemConfig: GetSystemConfig;
+  updateSystemConfig: UpdateSystemConfig;
 }

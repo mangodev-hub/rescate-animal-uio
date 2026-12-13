@@ -17,23 +17,39 @@ import type {
 } from "../../application/ports/PhotoPorts";
 import type {
   NewReport,
+  OperationalMetrics,
   ParentCaseUpdate,
   ReportRepositoryPort,
   ReportWithLastNote,
   RescuerReportFilter,
   StatusChange,
 } from "../../application/ports/ReportRepositoryPort";
-import type { AccessTokenVerifierPort, VerifiedIdentity } from "../../application/ports/SecurityPorts";
 import type {
+  AccessTokenVerifierPort,
+  AccountAdminPort,
+  VerifiedIdentity,
+} from "../../application/ports/SecurityPorts";
+import type { SystemConfigPort } from "../../application/ports/SystemConfigPort";
+import type {
+  AccountListFilter,
   ManagedAccount,
   UserChanges,
   UserRepositoryPort,
 } from "../../application/ports/UserRepositoryPort";
 import { NotFoundError } from "../../domain/errors";
 import type { ImageType } from "../../domain/photo";
-import type { Report, ReportNote } from "../../domain/report";
-import { rankDuplicateCandidates, type DuplicateRules, type NearbyReport } from "../../domain/duplicates";
+import type { Report, ReportNote, Severity } from "../../domain/report";
+import {
+  rankDuplicateCandidates,
+  type DuplicateRules,
+  type NearbyReport,
+} from "../../domain/duplicates";
 import { ACTIVE_STATUSES } from "../../domain/reportLifecycle";
+import {
+  DEFAULT_SYSTEM_CONFIG,
+  type SystemConfig,
+  type SystemConfigPatch,
+} from "../../domain/systemConfig";
 import { VERIFIABLE_ROLES, type AccountStatus, type User } from "../../domain/user";
 
 /**
@@ -51,6 +67,12 @@ export class FakeSupabaseAuth implements AccessTokenVerifierPort {
 
   revoke(token: string) {
     this.sessions.delete(token);
+  }
+
+  revokeAllForUser(userId: string) {
+    for (const [token, identity] of this.sessions.entries()) {
+      if (identity.sub === userId) this.sessions.delete(token);
+    }
   }
 
   async verify(token: string) {
@@ -92,15 +114,37 @@ export class InMemoryUserRepository implements UserRepositoryPort {
   }
 
   async listVerifiable(status?: AccountStatus): Promise<ManagedAccount[]> {
+    return this.listAccounts({ status, includeAll: false });
+  }
+
+  async listAccounts(filter: AccountListFilter = {}): Promise<ManagedAccount[]> {
     return this.users
-      .filter((u) => VERIFIABLE_ROLES.includes(u.role) && (!status || u.status === status))
+      .filter((u) => !u.isAnonymous)
+      .filter((u) =>
+        filter.role
+          ? u.role === filter.role
+          : filter.includeAll
+            ? true
+            : VERIFIABLE_ROLES.includes(u.role),
+      )
+      .filter((u) => !filter.status || u.status === filter.status)
       .map((u) => ({ ...u, reportsCount: 0 }));
+  }
+
+  remove(id: string): boolean {
+    const index = this.users.findIndex((u) => u.id === id);
+    if (index === -1) return false;
+    this.users.splice(index, 1);
+    return true;
   }
 }
 
 export class InMemoryReportRepository implements ReportRepositoryPort {
   readonly reports: Report[] = [];
   readonly notes: ReportNote[] = [];
+  readonly dismissedPairs = new Set<string>();
+
+  constructor(private readonly users?: InMemoryUserRepository) {}
 
   async findById(id: string) {
     return this.reports.find((r) => r.id === id) ?? null;
@@ -128,6 +172,8 @@ export class InMemoryReportRepository implements ReportRepositoryPort {
       id: crypto.randomUUID(),
       discardReason: null,
       linkedReportsCount: 0,
+      assignedToId: null,
+      assignedAt: null,
       createdAt: now,
       updatedAt: now,
     };
@@ -152,13 +198,24 @@ export class InMemoryReportRepository implements ReportRepositoryPort {
     return owned.length;
   }
 
+  anonymizeOwner(userId: string) {
+    for (const report of this.reports) {
+      if (report.userId === userId) report.userId = null;
+    }
+  }
+
   async listCases(filter: RescuerReportFilter): Promise<ReportWithLastNote[]> {
     return this.reports
       .filter((r) => r.parentReportId === null)
       .filter((r) => !filter.verificationStatus || r.verificationStatus === filter.verificationStatus)
       .filter((r) => !filter.statuses || filter.statuses.includes(r.status))
+      .filter((r) => !filter.assignedToId || r.assignedToId === filter.assignedToId)
       .map((r) => ({
         ...r,
+        assignedToName:
+          r.assignedToId && this.users
+            ? (this.users.users.find((u) => u.id === r.assignedToId)?.name ?? null)
+            : null,
         lastNote: [...this.notes].reverse().find((n) => n.reportId === r.id) ?? null,
       }));
   }
@@ -184,6 +241,113 @@ export class InMemoryReportRepository implements ReportRepositoryPort {
     });
     return report;
   }
+
+  async assignCase(reportId: string, rescuerId: string) {
+    const report = await this.findById(reportId);
+    if (!report) throw new NotFoundError("Reporte no encontrado.");
+    report.assignedToId = rescuerId;
+    report.assignedAt = new Date();
+    report.updatedAt = new Date();
+    const assignee = this.users?.users.find((u) => u.id === rescuerId)?.name ?? null;
+    return { ...report, assignedToName: assignee };
+  }
+
+  async addNote(input: {
+    reportId: string;
+    authorId: string;
+    status: string;
+    note: string;
+  }): Promise<ReportNote> {
+    const note: ReportNote = {
+      id: crypto.randomUUID(),
+      reportId: input.reportId,
+      authorId: input.authorId,
+      status: input.status,
+      note: input.note,
+      createdAt: new Date(),
+    };
+    this.notes.push(note);
+    return note;
+  }
+
+  async mergeDuplicate(input: {
+    duplicateId: string;
+    targetId: string;
+    severity: Severity | null;
+    conditions: string[];
+    authorId: string;
+  }) {
+    const target = await this.findById(input.targetId);
+    const duplicate = await this.findById(input.duplicateId);
+    if (!target || !duplicate) throw new NotFoundError("Reporte no encontrado.");
+    for (const r of this.reports) {
+      if (r.parentReportId === duplicate.id) r.parentReportId = target.id;
+    }
+    duplicate.parentReportId = target.id;
+    target.severity = input.severity;
+    target.conditions = input.conditions;
+    target.linkedReportsCount = this.reports.filter((r) => r.parentReportId === target.id).length;
+    target.updatedAt = new Date();
+    this.notes.push({
+      id: crypto.randomUUID(),
+      reportId: target.id,
+      authorId: input.authorId,
+      status: target.status,
+      note: "Caso consolidado: se unió un reporte duplicado desde el panel de rescate.",
+      createdAt: new Date(),
+    });
+    return target;
+  }
+
+  async listDismissedDuplicatePairs() {
+    return new Set(this.dismissedPairs);
+  }
+
+  async dismissDuplicatePair(reportAId: string, reportBId: string) {
+    this.dismissedPairs.add(`${reportAId}::${reportBId}`);
+  }
+
+  async getOperationalMetrics(): Promise<OperationalMetrics> {
+    const parents = this.reports.filter((r) => r.parentReportId === null);
+    const resolvedCases = parents.filter((r) =>
+      ["RESCATADO", "CERRADO", "RESUELTO"].includes(r.status),
+    ).length;
+    const detectedDuplicates = this.reports.filter((r) => r.parentReportId !== null).length;
+    const openCriticalAlerts = parents.filter(
+      (r) =>
+        ACTIVE_STATUSES.includes(r.status) &&
+        r.severity === "URGENTE" &&
+        r.verificationStatus !== "DESCARTADO",
+    ).length;
+
+    const diffs: number[] = [];
+    for (const p of parents) {
+      const firstNote = this.notes.find((n) => n.reportId === p.id);
+      if (firstNote) {
+        diffs.push((firstNote.createdAt.getTime() - p.createdAt.getTime()) / 60_000);
+      }
+    }
+    const zoneCounts = new Map<string, number>();
+    for (const p of parents) {
+      const key = p.sector?.trim() || "Sin sector";
+      zoneCounts.set(key, (zoneCounts.get(key) ?? 0) + 1);
+    }
+
+    return {
+      avgResponseMinutes:
+        diffs.length > 0
+          ? Math.round(diffs.reduce((sum, v) => sum + v, 0) / diffs.length)
+          : null,
+      resolvedCases,
+      detectedDuplicates,
+      openCriticalAlerts,
+      totalCases: parents.length,
+      topZones: [...zoneCounts.entries()]
+        .map(([sector, count]) => ({ sector, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5),
+    };
+  }
 }
 
 /** Misma preselección que el adaptador PostGIS y la misma puntuación del dominio. */
@@ -198,13 +362,17 @@ export class InMemoryDuplicateDetection implements DuplicateDetectionPort {
     },
   ) {}
 
-  async findCandidates(query: DuplicateQuery): Promise<DuplicateCandidate[]> {
+  async findCandidates(
+    query: DuplicateQuery,
+    rulesOverride?: Partial<DuplicateRules>,
+  ): Promise<DuplicateCandidate[]> {
+    const effective = { ...this.rules, ...rulesOverride };
     const nearby: NearbyReport[] = this.reports.reports
       .filter((r) => r.parentReportId === null && ACTIVE_STATUSES.includes(r.status))
       .filter((r) => r.verificationStatus !== "DESCARTADO")
       .filter((r) => r.latitude !== null && r.longitude !== null)
       .map((r) => ({ ...r, latitude: r.latitude!, longitude: r.longitude! }));
-    return rankDuplicateCandidates(query, nearby, this.rules);
+    return rankDuplicateCandidates(query, nearby, effective);
   }
 }
 
@@ -296,5 +464,35 @@ export class InMemoryPhotoStorage implements PhotoStoragePort {
 
   async remove(paths: string[]) {
     for (const path of paths) this.files.delete(path);
+  }
+}
+
+/** Simula `supabase.auth.admin.deleteUser` y las cascadas/anonimización de Postgres. */
+export class FakeAccountAdmin implements AccountAdminPort {
+  constructor(
+    private readonly users: InMemoryUserRepository,
+    private readonly auth: FakeSupabaseAuth,
+    private readonly reports: InMemoryReportRepository,
+  ) {}
+
+  async deleteUser(userId: string): Promise<void> {
+    if (!this.users.remove(userId)) {
+      throw new NotFoundError("La cuenta no existe.");
+    }
+    this.auth.revokeAllForUser(userId);
+    this.reports.anonymizeOwner(userId);
+  }
+}
+
+export class InMemorySystemConfig implements SystemConfigPort {
+  config: SystemConfig = { ...DEFAULT_SYSTEM_CONFIG, updatedAt: new Date() };
+
+  async get(): Promise<SystemConfig> {
+    return { ...this.config };
+  }
+
+  async update(patch: SystemConfigPatch): Promise<SystemConfig> {
+    this.config = { ...this.config, ...patch, updatedAt: new Date() };
+    return { ...this.config };
   }
 }

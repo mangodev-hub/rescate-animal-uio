@@ -41,6 +41,16 @@ export interface StatusChange {
 export interface RescuerReportFilter {
   verificationStatus?: VerificationStatus;
   statuses?: string[];
+  assignedToId?: string;
+}
+
+export interface OperationalMetrics {
+  avgResponseMinutes: number | null;
+  resolvedCases: number;
+  detectedDuplicates: number;
+  openCriticalAlerts: number;
+  totalCases: number;
+  topZones: Array<{ sector: string; count: number }>;
 }
 
 export type ReportWithLastNote = Report & { lastNote: ReportNote | null };
@@ -62,4 +72,26 @@ export interface ReportRepositoryPort {
   listNotes(reportId: string): Promise<ReportNote[]>;
   /** Cambia el estado y registra la nota en la bitácora en una sola transacción. */
   changeStatus(change: StatusChange): Promise<Report>;
+  /** HU11: asigna un caso a un rescatista o fundación verificada. */
+  assignCase(reportId: string, rescuerId: string): Promise<Report>;
+  /** HU11: agrega una nota de bitácora manteniendo el estado vigente. */
+  addNote(input: {
+    reportId: string;
+    authorId: string;
+    status: string;
+    note: string;
+  }): Promise<ReportNote>;
+  /** HU10: une un caso duplicado al caso principal (y reasigna hijos/notas). */
+  mergeDuplicate(input: {
+    duplicateId: string;
+    targetId: string;
+    severity: Severity | null;
+    conditions: string[];
+    authorId: string;
+  }): Promise<Report>;
+  /** HU10: claves canónicas `<idA>::<idB>` marcadas como «Son distintos». */
+  listDismissedDuplicatePairs(): Promise<Set<string>>;
+  dismissDuplicatePair(reportAId: string, reportBId: string, userId: string): Promise<void>;
+  /** HU12: indicadores operativos calculados sobre PostgreSQL. */
+  getOperationalMetrics(): Promise<OperationalMetrics>;
 }

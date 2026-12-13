@@ -35,6 +35,9 @@ export interface Report {
   parentReportId: string | null;
   linkedReportsCount: number;
   userId: string | null;
+  assignedToId: string | null;
+  assignedAt: Date | null;
+  assignedToName?: string | null;
 }
 
 /** RF08: entrada de la bitácora pública de atención. */

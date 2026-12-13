@@ -1,6 +1,11 @@
 import { ChangeAccountVerification } from "../../application/use-cases/admin/ChangeAccountVerification";
+import { GetOperationalMetrics } from "../../application/use-cases/admin/GetOperationalMetrics";
+import { GetSystemConfig } from "../../application/use-cases/admin/GetSystemConfig";
 import { ListManagedAccounts } from "../../application/use-cases/admin/ListManagedAccounts";
+import { UpdateAccountRole } from "../../application/use-cases/admin/UpdateAccountRole";
+import { UpdateSystemConfig } from "../../application/use-cases/admin/UpdateSystemConfig";
 import { CompleteProfile } from "../../application/use-cases/auth/CompleteProfile";
+import { DeleteMyAccount } from "../../application/use-cases/auth/DeleteMyAccount";
 import { GetCurrentProfile } from "../../application/use-cases/auth/GetCurrentProfile";
 import { CheckDuplicates } from "../../application/use-cases/reports/CheckDuplicates";
 import { ClaimAnonymousReports } from "../../application/use-cases/reports/ClaimAnonymousReports";
@@ -13,12 +18,18 @@ import {
   UploadReportPhoto,
   type UploadPolicy,
 } from "../../application/use-cases/reports/UploadReportPhoto";
+import { AddCaseNote } from "../../application/use-cases/rescuer/AddCaseNote";
+import { AssignCase } from "../../application/use-cases/rescuer/AssignCase";
 import { DiscardReport } from "../../application/use-cases/rescuer/DiscardReport";
+import { DismissDuplicatePair } from "../../application/use-cases/rescuer/DismissDuplicatePair";
+import { ListDuplicatePairs } from "../../application/use-cases/rescuer/ListDuplicatePairs";
 import { ListRescuerReports } from "../../application/use-cases/rescuer/ListRescuerReports";
+import { MergeDuplicateReports } from "../../application/use-cases/rescuer/MergeDuplicateReports";
 import { UpdateCaseStatus } from "../../application/use-cases/rescuer/UpdateCaseStatus";
 import type { AccountStatus, Role, User } from "../../domain/user";
 import { createApp } from "../../infrastructure/http/app";
 import {
+  FakeAccountAdmin,
   FakeAnimalDetector,
   FakeGeocoding,
   FakeSupabaseAuth,
@@ -26,6 +37,7 @@ import {
   InMemoryPhotoStorage,
   InMemoryPhotoUploads,
   InMemoryReportRepository,
+  InMemorySystemConfig,
   InMemoryUserRepository,
 } from "./inMemoryAdapters";
 
@@ -39,11 +51,13 @@ export interface TestAppOptions {
 export function buildTestApp(options: TestAppOptions = {}) {
   const now = options.now ?? (() => new Date());
   const users = new InMemoryUserRepository();
-  const reports = new InMemoryReportRepository();
+  const reports = new InMemoryReportRepository(users);
   const uploads = new InMemoryPhotoUploads();
   const storage = new InMemoryPhotoStorage();
   const auth = new FakeSupabaseAuth();
   const geocoding = new FakeGeocoding();
+  const accountAdmin = new FakeAccountAdmin(users, auth, reports);
+  const systemConfig = new InMemorySystemConfig();
 
   const app = createApp({
     verifier: auth,
@@ -53,6 +67,7 @@ export function buildTestApp(options: TestAppOptions = {}) {
     useCases: {
       getCurrentProfile: new GetCurrentProfile(users),
       completeProfile: new CompleteProfile(users),
+      deleteMyAccount: new DeleteMyAccount(users, accountAdmin),
       uploadReportPhoto: new UploadReportPhoto(
         new FakeAnimalDetector(),
         storage,
@@ -61,19 +76,32 @@ export function buildTestApp(options: TestAppOptions = {}) {
         now,
       ),
       resolveSector: new ResolveSector(geocoding),
-      checkDuplicates: new CheckDuplicates(new InMemoryDuplicateDetection(reports), {
-        radiusMeters: 300,
-        windowHours: 48,
-      }),
+      checkDuplicates: new CheckDuplicates(
+        new InMemoryDuplicateDetection(reports),
+        {
+          radiusMeters: 300,
+          windowHours: 48,
+        },
+        systemConfig,
+      ),
       createReport: new CreateReport(reports, uploads, geocoding, undefined, now),
       trackReport: new TrackReport(reports),
       listMyReports: new ListMyReports(reports),
       claimAnonymousReports: new ClaimAnonymousReports(auth, reports, uploads),
-      listRescuerReports: new ListRescuerReports(reports),
+      listRescuerReports: new ListRescuerReports(reports, systemConfig, () => now().getTime()),
+      assignCase: new AssignCase(reports),
+      addCaseNote: new AddCaseNote(reports),
       updateCaseStatus: new UpdateCaseStatus(reports),
       discardReport: new DiscardReport(reports),
+      listDuplicatePairs: new ListDuplicatePairs(reports, systemConfig),
+      mergeDuplicateReports: new MergeDuplicateReports(reports),
+      dismissDuplicatePair: new DismissDuplicatePair(reports),
       listManagedAccounts: new ListManagedAccounts(users),
       changeAccountVerification: new ChangeAccountVerification(users),
+      updateAccountRole: new UpdateAccountRole(users),
+      getOperationalMetrics: new GetOperationalMetrics(reports),
+      getSystemConfig: new GetSystemConfig(systemConfig),
+      updateSystemConfig: new UpdateSystemConfig(systemConfig),
     },
   });
 
@@ -111,7 +139,18 @@ export function buildTestApp(options: TestAppOptions = {}) {
 
   const cleanup = new CleanupOrphanPhotos(uploads, storage, now);
 
-  return { app, users, reports, uploads, storage, auth, signIn, signInAnonymously, cleanup };
+  return {
+    app,
+    users,
+    reports,
+    uploads,
+    storage,
+    auth,
+    systemConfig,
+    signIn,
+    signInAnonymously,
+    cleanup,
+  };
 }
 
 // Firmas mínimas de archivos para las subidas de prueba.

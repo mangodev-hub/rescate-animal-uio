@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { NotFoundError } from "../../domain/errors";
 import { VERIFIABLE_ROLES, type AccountStatus, type User } from "../../domain/user";
 import type {
+  AccountListFilter,
   ManagedAccount,
   UserChanges,
   UserRepositoryPort,
@@ -29,9 +30,23 @@ export class PrismaUserRepository implements UserRepositoryPort {
     }
   }
 
-  async listVerifiable(status?: AccountStatus): Promise<ManagedAccount[]> {
+  listVerifiable(status?: AccountStatus): Promise<ManagedAccount[]> {
+    return this.listAccounts({ status, includeAll: false });
+  }
+
+  async listAccounts(filter: AccountListFilter = {}): Promise<ManagedAccount[]> {
+    const where: Prisma.UserWhereInput = { isAnonymous: false };
+    if (filter.role) {
+      where.role = filter.role;
+    } else if (!filter.includeAll) {
+      where.role = { in: [...VERIFIABLE_ROLES] };
+    }
+    if (filter.status) {
+      where.status = filter.status;
+    }
+
     const users = await this.prisma.user.findMany({
-      where: { role: { in: [...VERIFIABLE_ROLES] }, ...(status ? { status } : {}) },
+      where,
       // PENDIENTE_VERIFICACION primero; luego por antigüedad.
       orderBy: [{ status: "desc" }, { createdAt: "asc" }],
       include: { _count: { select: { reports: true } } },

@@ -100,6 +100,27 @@ describe("HU01 · Perfil con rol sobre Supabase Auth", () => {
     assert.equal((await request(ctx.app).get("/api/v1/admin/accounts").set(bearer(anon.token))).status, 403);
   });
 
+  test("DELETE /auth/me elimina la cuenta registrada, anonimiza reportes y rechaza anónimos o sin token", async () => {
+    const ctx = buildTestApp();
+    assert.equal((await request(ctx.app).delete("/api/v1/auth/me")).status, 401);
+
+    const anon = ctx.signInAnonymously();
+    assert.equal((await request(ctx.app).delete("/api/v1/auth/me").set(bearer(anon.token))).status, 403);
+
+    const citizen = await createAccount(ctx, "CIUDADANO");
+    const created = await createReport(ctx, { severity: "URGENTE" }, citizen.token);
+    assert.equal(created.status, 201);
+
+    const del = await request(ctx.app).delete("/api/v1/auth/me").set(bearer(citizen.token));
+    assert.equal(del.status, 200);
+    assert.match(del.body.message, /eliminada/i);
+
+    assert.equal((await request(ctx.app).get("/api/v1/auth/me").set(bearer(citizen.token))).status, 401);
+    const track = await request(ctx.app).get(`/api/v1/reports/track/${created.body.trackingCode}`);
+    assert.equal(track.status, 200);
+    assert.equal(ctx.reports.reports.find((r) => r.id === created.body.report.id)?.userId, null);
+  });
+
   test("CA04: rescatista pendiente o ciudadano reciben 403 en el panel; sin token, 401", async () => {
     const ctx = buildTestApp();
     const pending = await createAccount(ctx, "RESCATISTA", "PENDIENTE_VERIFICACION");
@@ -358,6 +379,11 @@ describe("HU06/HU07 · Duplicados y código de seguimiento", () => {
       .send({ latitude: -0.1801, longitude: -78.4801, description: "perro café herido" });
     assert.equal(check.body.candidates.length, 1);
     assert.ok(check.body.candidates[0].distanceMeters < 300);
+    assert.equal(
+      check.body.candidates[0].trackingCode,
+      undefined,
+      "no expone el código de seguimiento de otros reportes",
+    );
 
     const linked = await createReport(ctx, {
       parentReportId: first.body.report.id,
@@ -373,6 +399,51 @@ describe("HU06/HU07 · Duplicados y código de seguimiento", () => {
       .get("/api/v1/rescuer/reports")
       .set("Authorization", `Bearer ${rescuer.token}`);
     assert.equal(inbox.body.reports.length, 1, "el reporte unido no crea otra alerta");
+  });
+
+  test("HU06: no asocia reportes a un caso cerrado o descartado y conserva la foto para reenviar", async () => {
+    const ctx = buildTestApp();
+    const rescuer = await createAccount(ctx, "RESCATISTA");
+    const auth = { Authorization: `Bearer ${rescuer.token}` };
+
+    const closed = await createReport(ctx, { severity: "ESTABLE" });
+    await request(ctx.app)
+      .patch(`/api/v1/rescuer/reports/${closed.body.report.id}/status`)
+      .set(auth)
+      .send({ status: "CERRADO" });
+
+    const photo = await uploadPhoto(ctx);
+    const attempt = await request(ctx.app).post("/api/v1/reports").send({
+      photoUrl: photo.body.photoUrl,
+      severity: "URGENTE",
+      parentReportId: closed.body.report.id,
+    });
+    assert.equal(attempt.status, 409);
+
+    // La foto no se consumió en el intento rechazado y puede enviarse como caso nuevo.
+    const retry = await request(ctx.app).post("/api/v1/reports").send({
+      photoUrl: photo.body.photoUrl,
+      severity: "URGENTE",
+    });
+    assert.equal(retry.status, 201);
+
+    const doubtful = await uploadPhoto(ctx, JPEG_NO_ANIMAL);
+    const pendingDiscard = await request(ctx.app).post("/api/v1/reports").send({
+      photoUrl: doubtful.body.photoUrl,
+      continuedAnyway: true,
+      severity: "ESTABLE",
+    });
+    await request(ctx.app)
+      .patch(`/api/v1/rescuer/reports/${pendingDiscard.body.report.id}/discard`)
+      .set(auth);
+
+    const photo2 = await uploadPhoto(ctx);
+    const attemptDiscarded = await request(ctx.app).post("/api/v1/reports").send({
+      photoUrl: photo2.body.photoUrl,
+      severity: "ESTABLE",
+      parentReportId: pendingDiscard.body.report.id,
+    });
+    assert.equal(attemptDiscarded.status, 409);
   });
 
   test("HU07 CA01: códigos únicos de 8 a 10 caracteres", async () => {
@@ -452,5 +523,134 @@ describe("Seguridad · cabeceras HTTP", () => {
     const res = await request(ctx.app).get("/api/v1/no-existe");
     assert.equal(res.status, 404);
     assert.equal(res.headers["x-content-type-options"], "nosniff");
+  });
+});
+
+describe("HU09–HU13 · Panel operativo, duplicados, asignación y administración", () => {
+  test("HU11: rescatista se asigna un caso, guarda nota inmutable y se refleja en tracking; pendiente recibe 403", async () => {
+    const ctx = buildTestApp();
+    const rescuer = await createAccount(ctx, "RESCATISTA");
+    const pending = await createAccount(ctx, "RESCATISTA", "PENDIENTE_VERIFICACION");
+    const created = await createReport(ctx, { severity: "URGENTE" });
+
+    assert.equal(
+      (await request(ctx.app).patch(`/api/v1/rescuer/reports/${created.body.report.id}/assign`).set(bearer(pending.token))).status,
+      403,
+    );
+
+    const assigned = await request(ctx.app)
+      .patch(`/api/v1/rescuer/reports/${created.body.report.id}/assign`)
+      .set(bearer(rescuer.token));
+    assert.equal(assigned.status, 200);
+    assert.equal(assigned.body.report.assignedToId, rescuer.user.id);
+
+    const mine = await request(ctx.app)
+      .get("/api/v1/rescuer/reports?filter=ASIGNADOS")
+      .set(bearer(rescuer.token));
+    assert.equal(mine.status, 200);
+    assert.equal(mine.body.reports.length, 1);
+
+    const noteRes = await request(ctx.app)
+      .post(`/api/v1/rescuer/reports/${created.body.report.id}/notes`)
+      .set(bearer(rescuer.token))
+      .send({ note: "Brigada confirmada en coordinación" });
+    assert.equal(noteRes.status, 201);
+
+    const track = await request(ctx.app).get(`/api/v1/reports/track/${created.body.trackingCode}`);
+    assert.equal(track.body.lastNote.note, "Brigada confirmada en coordinación");
+  });
+
+  test("HU10: detecta pares duplicados, permite «Unir reportes» o «Son distintos»", async () => {
+    const ctx = buildTestApp();
+    const rescuer = await createAccount(ctx, "FUNDACION");
+    const auth = bearer(rescuer.token);
+
+    const r1 = await createReport(ctx, {
+      description: "perro café atropellado en la parada",
+      severity: "ESTABLE",
+      latitude: -0.18,
+      longitude: -78.48,
+    });
+    const r2 = await createReport(ctx, {
+      description: "perro cafe atropellado junto a la parada",
+      severity: "URGENTE",
+      latitude: -0.1801,
+      longitude: -78.4801,
+    });
+    const r3 = await createReport(ctx, {
+      description: "perro café atropellado en parada sur",
+      severity: "NECESITA_AYUDA",
+      latitude: -0.1802,
+      longitude: -78.4802,
+    });
+
+    const list1 = await request(ctx.app).get("/api/v1/rescuer/duplicates").set(auth);
+    assert.equal(list1.status, 200);
+    assert.ok(list1.body.pairs.length >= 1);
+
+    const dismiss = await request(ctx.app)
+      .post("/api/v1/rescuer/duplicates/dismiss")
+      .set(auth)
+      .send({ reportAId: r1.body.report.id, reportBId: r3.body.report.id });
+    assert.equal(dismiss.status, 200);
+
+    const merge = await request(ctx.app)
+      .post("/api/v1/rescuer/duplicates/merge")
+      .set(auth)
+      .send({ duplicateId: r2.body.report.id, targetId: r1.body.report.id });
+    assert.equal(merge.status, 200);
+    assert.equal(merge.body.report.linkedReportsCount, 1);
+    assert.equal(merge.body.report.severity, "URGENTE");
+  });
+
+  test("HU12/HU13: admin consulta métricas, actualiza umbrales, edita roles y rechaza no-admin con 403", async () => {
+    const ctx = buildTestApp();
+    const admin = await createAccount(ctx, "ADMIN");
+    const citizen = await createAccount(ctx, "CIUDADANO");
+
+    assert.equal((await request(ctx.app).get("/api/v1/admin/metrics").set(bearer(citizen.token))).status, 403);
+    assert.equal(
+      (await request(ctx.app).patch("/api/v1/admin/config").set(bearer(citizen.token)).send({ duplicateRadiusMeters: 500 })).status,
+      403,
+    );
+
+    await createReport(ctx, { severity: "URGENTE", sector: "Iñaquito" });
+
+    const metrics = await request(ctx.app).get("/api/v1/admin/metrics").set(bearer(admin.token));
+    assert.equal(metrics.status, 200);
+    assert.equal(metrics.body.metrics.openCriticalAlerts, 1);
+
+    const patchCfg = await request(ctx.app)
+      .patch("/api/v1/admin/config")
+      .set(bearer(admin.token))
+      .send({
+        duplicateRadiusMeters: 600,
+        duplicateWindowMinutes: 1440,
+        duplicateMinTextSimilarity: 0.25,
+        weightSeverity: 60,
+        weightAge: 20,
+        weightDistance: 20,
+      });
+    assert.equal(patchCfg.status, 200);
+    assert.equal(patchCfg.body.config.duplicateRadiusMeters, 600);
+    assert.equal(patchCfg.body.config.weightSeverity, 0.6);
+
+    const dupCheck = await request(ctx.app)
+      .post("/api/v1/reports/check-duplicates")
+      .send({ latitude: -0.18, longitude: -78.48, description: "perro" });
+    assert.equal(dupCheck.body.radiusMeters, 600);
+
+    const roleUpdate = await request(ctx.app)
+      .patch(`/api/v1/admin/accounts/${citizen.user.id}/role`)
+      .set(bearer(admin.token))
+      .send({ role: "RESCATISTA" });
+    assert.equal(roleUpdate.status, 200);
+    assert.equal(roleUpdate.body.account.role, "RESCATISTA");
+
+    const selfDemote = await request(ctx.app)
+      .patch(`/api/v1/admin/accounts/${admin.user.id}/role`)
+      .set(bearer(admin.token))
+      .send({ role: "CIUDADANO" });
+    assert.equal(selfDemote.status, 409);
   });
 });

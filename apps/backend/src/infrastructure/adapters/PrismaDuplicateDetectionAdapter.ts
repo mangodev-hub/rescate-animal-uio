@@ -28,14 +28,17 @@ export class PrismaDuplicateDetectionAdapter implements DuplicateDetectionPort {
     private readonly options: DuplicateDetectionOptions,
   ) {}
 
-  async findCandidates(query: DuplicateQuery): Promise<DuplicateCandidate[]> {
-    const { radiusMeters, windowHours } = this.options;
+  async findCandidates(
+    query: DuplicateQuery,
+    rulesOverride?: Partial<DuplicateRules>,
+  ): Promise<DuplicateCandidate[]> {
+    const effectiveRules: DuplicateRules = { ...this.options, ...rulesOverride };
+    const { radiusMeters, windowHours } = effectiveRules;
     const point = Prisma.sql`ST_SetSRID(ST_MakePoint(${query.longitude}::float8, ${query.latitude}::float8), 4326)::geography`;
 
     // `created_at` se guarda en UTC sin zona horaria (convención de Prisma).
     const nearby = await this.db.$queryRaw<NearbyReport[]>`
       SELECT id,
-             tracking_code        AS "trackingCode",
              description,
              photo_url            AS "photoUrl",
              sector,
@@ -55,6 +58,6 @@ export class PrismaDuplicateDetectionAdapter implements DuplicateDetectionPort {
        ORDER BY created_at DESC
        LIMIT ${PRESELECTION_LIMIT}`;
 
-    return rankDuplicateCandidates(query, nearby, this.options);
+    return rankDuplicateCandidates(query, nearby, effectiveRules);
   }
 }

@@ -2,7 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cosineSimilarity, haversineMeters } from "./similarity";
 import { TRACKING_CODE_PATTERN, generateTrackingCode, normalizeTrackingCode } from "./trackingCode";
-import { priorityScore, statusTransitionError, timelineStepFor } from "./reportLifecycle";
+import { findDuplicatePairs } from "./duplicates";
+import {
+  computeMulticriteriaPriority,
+  priorityScore,
+  statusTransitionError,
+  timelineStepFor,
+} from "./reportLifecycle";
 import { discardError } from "./report";
 import { detectImageType } from "./photo";
 import { contactDetailsError } from "./user";
@@ -67,4 +73,115 @@ test("RF01 · datos de contacto obligatorios para rescatistas", () => {
   assert.ok(contactDetailsError("RESCATISTA", "", "Norte"));
   assert.equal(contactDetailsError("FUNDACION", "0991234567", "Norte"), null);
   assert.equal(contactDetailsError("CIUDADANO", undefined, undefined), null);
+});
+
+test("HU09 · priorización multicriterio pondera gravedad, antigüedad y cercanía", () => {
+  const now = Date.UTC(2026, 11, 12, 12, 0, 0);
+  const urgentFar = computeMulticriteriaPriority({
+    severity: "URGENTE",
+    conditions: ["ATROPELLADO"],
+    createdAt: new Date(now - 30 * 60_000),
+    latitude: -0.18,
+    longitude: -78.48,
+    rescuerLat: -0.22,
+    rescuerLng: -78.5,
+    now,
+  });
+  const stableNear = computeMulticriteriaPriority({
+    severity: "ESTABLE",
+    conditions: [],
+    createdAt: new Date(now - 30 * 60_000),
+    latitude: -0.22,
+    longitude: -78.5,
+    rescuerLat: -0.22,
+    rescuerLng: -78.5,
+    now,
+  });
+  const staleModerate = computeMulticriteriaPriority({
+    severity: "NECESITA_AYUDA",
+    conditions: ["HERIDO"],
+    createdAt: new Date(now - 20 * 3_600_000),
+    latitude: -0.22,
+    longitude: -78.5,
+    rescuerLat: -0.22,
+    rescuerLng: -78.5,
+    now,
+  });
+
+  assert.ok(urgentFar.score > stableNear.score, "urgente vence a estable cercano");
+  assert.ok(staleModerate.breakdown.age > 0.8, "el envejecimiento crece con las horas");
+  assert.ok(stableNear.distanceMeters !== null && stableNear.distanceMeters < 10);
+});
+
+test("HU10 · detección de pares duplicados respeta radio, similitud y descartes", () => {
+  const baseTime = new Date(Date.UTC(2026, 11, 12, 10, 0, 0));
+  const pairs = findDuplicatePairs(
+    [
+      {
+        id: "r1",
+        trackingCode: "AAAA111111",
+        description: "perro café herido cerca del parque",
+        photoUrl: "/a.jpg",
+        sector: "La Carolina",
+        severity: "URGENTE",
+        status: "REPORTADO",
+        createdAt: baseTime,
+        latitude: -0.18,
+        longitude: -78.48,
+        linkedReportsCount: 0,
+      },
+      {
+        id: "r2",
+        trackingCode: "BBBB222222",
+        description: "perro cafe herido en el parque",
+        photoUrl: "/b.jpg",
+        sector: "La Carolina",
+        severity: "NECESITA_AYUDA",
+        status: "REPORTADO",
+        createdAt: new Date(baseTime.getTime() + 15 * 60_000),
+        latitude: -0.1802,
+        longitude: -78.4801,
+        linkedReportsCount: 0,
+      },
+    ],
+    { radiusMeters: 300, windowHours: 48, minTextSimilarity: 0.1 },
+    new Set(),
+  );
+  assert.equal(pairs.length, 1);
+  assert.equal(pairs[0].timeDiffMinutes, 15);
+  assert.ok((pairs[0].textSimilarity ?? 0) > 0.5);
+
+  const dismissed = findDuplicatePairs(
+    [
+      {
+        id: "r1",
+        trackingCode: "AAAA111111",
+        description: "perro café herido",
+        photoUrl: "/a.jpg",
+        sector: "La Carolina",
+        severity: "URGENTE",
+        status: "REPORTADO",
+        createdAt: baseTime,
+        latitude: -0.18,
+        longitude: -78.48,
+        linkedReportsCount: 0,
+      },
+      {
+        id: "r2",
+        trackingCode: "BBBB222222",
+        description: "perro cafe herido",
+        photoUrl: "/b.jpg",
+        sector: "La Carolina",
+        severity: "NECESITA_AYUDA",
+        status: "REPORTADO",
+        createdAt: new Date(baseTime.getTime() + 10 * 60_000),
+        latitude: -0.1801,
+        longitude: -78.4801,
+        linkedReportsCount: 0,
+      },
+    ],
+    { radiusMeters: 300, windowHours: 48, minTextSimilarity: 0.1 },
+    new Set(["r1::r2"]),
+  );
+  assert.equal(dismissed.length, 0);
 });
