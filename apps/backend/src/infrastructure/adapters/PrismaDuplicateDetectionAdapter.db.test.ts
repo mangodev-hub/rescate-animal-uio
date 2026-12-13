@@ -3,23 +3,68 @@
 // Se omite si la base no está disponible (DATABASE_URL de Supabase sin configurar).
 import "dotenv/config";
 import assert from "node:assert/strict";
+import net from "node:net";
 import { after, test } from "node:test";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { PrismaDuplicateDetectionAdapter } from "./PrismaDuplicateDetectionAdapter";
 
-const prisma = new PrismaClient();
-const dbAvailable = await Promise.race([
-  prisma.$queryRaw`SELECT 1`.then(() => true).catch(() => false),
-  new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 3000)),
-]);
-after(() => prisma.$disconnect().catch(() => undefined));
+function isTcpReachable(databaseUrl: string | undefined, timeoutMs = 2000): Promise<boolean> {
+  if (!databaseUrl) return Promise.resolve(false);
+  let host: string;
+  let port: number;
+  try {
+    const parsed = new URL(databaseUrl);
+    host = parsed.hostname;
+    port = Number(parsed.port) || 5432;
+    if (!host) return Promise.resolve(false);
+  } catch {
+    return Promise.resolve(false);
+  }
+
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ host, port });
+    const done = (ok: boolean) => {
+      socket.removeAllListeners();
+      socket.destroy();
+      resolve(ok);
+    };
+    socket.setTimeout(timeoutMs);
+    socket.once("connect", () => done(true));
+    socket.once("timeout", () => done(false));
+    socket.once("error", () => done(false));
+  });
+}
+
+async function connectPrismaIfAvailable(): Promise<PrismaClient | null> {
+  if (!(await isTcpReachable(process.env.DATABASE_URL))) return null;
+  const client = new PrismaClient();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const ok = await Promise.race([
+      client.$queryRaw`SELECT 1`.then(() => true).catch(() => false),
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(false), 3000);
+        timer.unref();
+      }),
+    ]);
+    if (ok) return client;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  await client.$disconnect().catch(() => undefined);
+  return null;
+}
+
+const prisma = await connectPrismaIfAvailable();
+const dbAvailable = prisma !== null;
+after(() => prisma?.$disconnect().catch(() => undefined));
 
 class Rollback extends Error {}
 
 /** Ejecuta `body` en una transacción y la revierte siempre. */
 async function inRolledBackTransaction(body: (tx: Prisma.TransactionClient) => Promise<void>) {
   try {
-    await prisma.$transaction(async (tx) => {
+    await prisma!.$transaction(async (tx) => {
       await body(tx);
       throw new Rollback();
     });
@@ -79,6 +124,7 @@ test(
       );
       assert.ok(Math.abs(candidates[0].distanceMeters - 120) <= 1, `distancia ${candidates[0].distanceMeters}`);
       assert.ok(candidates[0].textSimilarity! > 0.6);
+      assert.equal("trackingCode" in candidates[0], false, "no expone trackingCode");
     });
   },
 );

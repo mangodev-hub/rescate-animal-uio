@@ -19,7 +19,6 @@ abstract final class ReportModels {
   static DuplicateCandidate duplicateFromJson(Map<String, dynamic> json) =>
       DuplicateCandidate(
         id: json['id'] as String,
-        trackingCode: json['trackingCode'] as String,
         description: json['description'] as String?,
         photoUrl: json['photoUrl'] as String,
         sector: json['sector'] as String?,

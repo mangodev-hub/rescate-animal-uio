@@ -7,10 +7,9 @@ export const TRACKING_CODE_LENGTH = 10;
 export const TRACKING_CODE_PATTERN = /^[A-Z0-9]{8,10}$/;
 
 export function generateTrackingCode(length = TRACKING_CODE_LENGTH): string {
-  const bytes = crypto.randomBytes(length);
   let code = "";
   for (let i = 0; i < length; i++) {
-    code += ALPHABET[bytes[i] % ALPHABET.length];
+    code += ALPHABET[crypto.randomInt(ALPHABET.length)];
   }
   return code;
 }

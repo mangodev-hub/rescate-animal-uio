@@ -10,6 +10,7 @@ import {
   type Report,
   type VerificationStatus,
 } from "../../../domain/report";
+import { FINAL_STATUSES } from "../../../domain/reportLifecycle";
 import { generateTrackingCode } from "../../../domain/trackingCode";
 import type { GeocodingPort } from "../../ports/GeocodingPort";
 import type { PhotoUpload, PhotoUploadRepositoryPort } from "../../ports/PhotoPorts";
@@ -115,6 +116,11 @@ export class CreateReport {
       parent = target.parentReportId
         ? ((await this.reports.findById(target.parentReportId)) ?? target)
         : target;
+      if (FINAL_STATUSES.includes(parent.status) || parent.verificationStatus === "DESCARTADO") {
+        throw new ConflictError(
+          "El caso con el que intentas asociar tu reporte ya fue cerrado o descartado. Envíalo como un caso nuevo.",
+        );
+      }
     }
     const parentUpdate: ParentCaseUpdate | undefined = parent
       ? {

@@ -2,7 +2,6 @@
 class DuplicateCandidate {
   const DuplicateCandidate({
     required this.id,
-    required this.trackingCode,
     required this.photoUrl,
     required this.createdAt,
     required this.distanceMeters,
@@ -15,7 +14,6 @@ class DuplicateCandidate {
   });
 
   final String id;
-  final String trackingCode;
   final String? description;
   final String photoUrl;
   final String? sector;

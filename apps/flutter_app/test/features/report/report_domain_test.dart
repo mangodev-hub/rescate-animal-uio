@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:huellas_uio/core/domain/report_enums.dart';
 import 'package:huellas_uio/core/error/failures.dart';
 import 'package:huellas_uio/core/result/result.dart';
+import 'package:huellas_uio/features/report/data/models/report_models.dart';
 import 'package:huellas_uio/features/report/domain/entities/entities.dart';
 import 'package:huellas_uio/features/report/domain/services/photo_validator.dart';
 import 'package:huellas_uio/features/report/domain/services/quito_sector_estimator.dart';
@@ -116,6 +117,27 @@ void main() {
         ),
       );
       expect(repo.lastDescription, isNull);
+    });
+
+    test('duplicateFromJson parsea candidato sin trackingCode', () {
+      final candidate = ReportModels.duplicateFromJson({
+        'id': 'rep-1',
+        'description': 'Perro café cerca del parque',
+        'photoUrl': 'https://storage.test/reportes/1.jpg',
+        'sector': 'Iñaquito, Quito',
+        'severity': 'URGENTE',
+        'status': 'REPORTADO',
+        'createdAt': '2026-12-01T10:00:00.000Z',
+        'distanceMeters': 85,
+        'textSimilarity': 0.72,
+        'linkedReportsCount': 2,
+      });
+
+      expect(candidate.id, 'rep-1');
+      expect(candidate.description, 'Perro café cerca del parque');
+      expect(candidate.distanceMeters, 85);
+      expect(candidate.textSimilarity, 0.72);
+      expect(candidate.linkedReportsCount, 2);
     });
   });
 
