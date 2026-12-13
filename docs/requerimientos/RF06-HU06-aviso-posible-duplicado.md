@@ -32,6 +32,7 @@ Para el aviso de posible duplicado al reportar se requiere:
    - Presenta dos opciones de decisión:
      - **«Sí, es el mismo»:** El nuevo reporte se asocia/une al caso existente, incrementando el contador de reportes vinculados sin duplicar la alerta operativa.
      - **«No, es otro»:** El reporte se registra como un caso nuevo e independiente.
+   - **Privacidad de códigos de seguimiento:** El endpoint público `POST /api/v1/reports/check-duplicates` no expone el `trackingCode` de los candidatos cercanos para evitar la enumeración de casos ajenos (coherente con HU08). Tampoco permite asociar reportes nuevos a casos ya cerrados o descartados (`HTTP 409 Conflict`).
 
 ---
 

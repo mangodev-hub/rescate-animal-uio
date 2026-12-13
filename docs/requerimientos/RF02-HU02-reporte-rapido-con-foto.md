@@ -54,7 +54,8 @@
 - **Backend (`apps/backend/src/`):**
   - `domain/photo.ts`: detección del tipo de imagen por su firma y límite de 8 MB.
   - `application/use-cases/reports/`: `UploadReportPhoto`, `CreateReport`, `ListMyReports`.
-  - `infrastructure/adapters/PhotoAdapters.ts`: `LocalPhotoStorage` (carpeta `/uploads`) e `InMemoryDetectionCache`.
+  - `infrastructure/adapters/PhotoAdapters.ts`: `SupabasePhotoStorage` (bucket público `reportes` en Supabase Storage) y `LocalPhotoStorage` (carpeta `/uploads`, solo desarrollo sin `SUPABASE_SECRET_KEY`).
+  - `infrastructure/adapters/PrismaPhotoUploadRepository.ts`: persistencia de fotos subidas y resultado de IA en la tabla `photo_uploads` (reemplaza la antigua caché en memoria).
   - `infrastructure/http/routes/reports.routes.ts`: `multer` con `memoryStorage`, límite de `8 MB` y filtro previo por `Content-Type`.
     - `POST /api/v1/reports/upload-photo`: almacenamiento y análisis inicial.
     - `POST /api/v1/reports`: creación del registro en la tabla `reports`.

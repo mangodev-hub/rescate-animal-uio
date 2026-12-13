@@ -14,10 +14,10 @@ flutter pub get
 flutter run -d chrome --web-port 8080 --dart-define=API_URL=http://localhost:3000
 ```
 
-El backend solo acepta orígenes listados en `CORS_ORIGIN` (`apps/backend/.env`). Agrega el puerto de Flutter:
+En desarrollo, el backend acepta cualquier puerto de `localhost` (`127.0.0.1` / `localhost`). En producción, configura el dominio de la app en `CORS_ORIGIN` dentro de `apps/backend/.env`:
 
 ```env
-CORS_ORIGIN="http://localhost:5173,http://localhost:8080"
+CORS_ORIGIN="https://tu-dominio.ec"
 ```
 
 | Destino | Comando |
@@ -29,6 +29,16 @@ CORS_ORIGIN="http://localhost:5173,http://localhost:8080"
 `PUBLIC_APP_URL` se usa en el enlace de WhatsApp (RF07). En web se toma el origen actual si no se define.
 Al publicar la PWA, configura el servidor para responder `index.html` en rutas desconocidas
 (p. ej. `/seguimiento/ABC123`), ya que la app usa URLs limpias.
+
+## Tecnologías principales
+
+- **Framework y lenguaje:** Flutter (Web/PWA, Android, iOS) + Dart `^3.13.7`.
+- **Autenticación e identidad:** `supabase_flutter` (Supabase Auth: correo + contraseña, Google, Facebook, sesiones anónimas y recuperación de contraseña).
+- **Estado, navegación e inyección:** `provider`, `go_router`, `get_it`.
+- **Red y almacenamiento local:** `http` (consumo de la API REST v1 del backend) y `shared_preferences`.
+- **Mapas y ubicación:** `flutter_map` + `latlong2` (OpenStreetMap) y `geolocator` (HTML5 Geolocation / GPS nativo).
+- **Multimedia y enlaces externos:** `image_picker`, `desktop_drop` y `url_launcher`.
+- **Tipografía:** `google_fonts` (*Plus Jakarta Sans*, *Geist*, *JetBrains Mono*).
 
 ## Pruebas
 
@@ -61,7 +71,7 @@ lib/
     │   ├── services/             reglas puras (PhotoValidator, QuitoSectorEstimator)
     │   └── usecases/             un caso de uso por archivo
     ├── data/
-    │   ├── datasources/          API, GPS (geolocator), shared_preferences
+    │   ├── datasources/          API REST, Supabase Auth (supabase_flutter), GPS (geolocator), shared_preferences
     │   ├── models/               JSON ⇄ entidades
     │   └── repositories/         implementaciones; excepciones → Failure
     └── presentation/
@@ -71,7 +81,7 @@ lib/
 
 | Módulo | Casos de uso |
 | :-- | :-- |
-| `auth` (RF01) | `LoginUser`, `RegisterUser`, `SocialLogin`, `RequestPasswordReset`, `RestoreSession`, `RefreshSession`, `LogoutUser` |
+| `auth` (RF01) | `LoginUser`, `RegisterUser`, `SocialLogin`, `ResendConfirmationEmail`, `RequestPasswordReset`, `ResetPassword`, `RestoreSession`, `RefreshSession`, `LogoutUser`, `WatchAuthEvents` |
 | `report` (RF02–RF07) | `AnalyzeReportPhoto`, `DetectCurrentLocation`, `ResolveSector`, `FindPossibleDuplicates`, `SubmitReport` |
 | `tracking` (RF08) | `GetCaseStatus` |
 | `cases` (RF01, RF03, RF08) | `GetMyReports`, `GetRescuerReports`, `DiscardReport`, `UpdateCaseStatus` |
@@ -84,10 +94,7 @@ Las pruebas de dominio usan repositorios falsos (`test/helpers/fakes.dart`), sin
 
 ## Diseño
 
-Se conserva la paleta de la PWA: verde bosque `#2D4A3E` / `#24513F` (acción), verde hoja `#2D8060`,
-terracota `#C87A53` / `#D66D43` (acento), ladrillo `#B54A3A` (urgencias) y fondos crema `#FDFBF7`.
-Tipografías: Plus Jakarta Sans (títulos) y Geist (texto). El estilo sigue la referencia: banner con
-degradado e ilustración, campos tipo píldora, botón principal con degradado y sombra, accesos sociales.
+Paleta neutra gris perla `#F1F1F3` (fondo) con tarjetas blancas `#FFFFFF`, acciones principales en negro grafito `#111113` (botones tipo píldora) y superficies de vidrio esmerilado. El verde de marca `#17885A` queda como acento y para estados positivos; terracota `#D9824F` y ladrillo `#C2412D` se reservan para advertencias y urgencias. Tipografías: *Plus Jakarta Sans* (títulos), *Geist* (texto) y *JetBrains Mono* (códigos de seguimiento).
 
 ## Correspondencia con los requerimientos
 

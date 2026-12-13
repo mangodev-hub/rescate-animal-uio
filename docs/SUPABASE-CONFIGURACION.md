@@ -35,6 +35,7 @@ se hacen **una sola vez en el dashboard**, porque no se pueden automatizar desde
 | `20261116010200_huellas_uio_01_tables.sql` | PostGIS, enums, tablas `users`, `reports` (con columna `location` calculada e índice GIST), `report_notes`, `photo_uploads`, restricciones e índices, RLS. |
 | `20261116010218_huellas_uio_02_triggers.sql` | Triggers: perfil al registrarse, sincronización de correo / confirmación / anónimo → registrado, `linked_reports_count` (RF06), `updated_at`. Perfiles para las 24 cuentas que ya existían. |
 | `20261116010300_huellas_uio_03_storage.sql` | Bucket `reportes`. |
+| `20261121151500_huellas_uio_04_fix_new_user_trigger.sql` | Corrige `handle_new_auth_user()` agregando `created_at` en UTC para registros de correo, OAuth y sesiones anónimas. |
 
 > Las tablas del proyecto anterior (`perfiles`, `mascotas`, `chats`…) y el bucket `Mascotas` se
 > conservaron intactos.

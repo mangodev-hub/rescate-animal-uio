@@ -21,8 +21,8 @@
    - Exige un umbral mínimo (`ANIMAL_THRESHOLD = 0.60`) y un margen de ventaja sobre etiquetas negativas (`ANIMAL_MARGIN = 0.12`) para evitar falsos positivos con dibujos, memes o personas.
 
 2. **Integridad del Resultado de IA en el Servidor:**
-   - El resultado de detección se almacena temporalmente en memoria del servidor (`detectionCache` con TTL de 30 minutos asociado a `photoUrl`).
-   - El cliente no puede falsificar el estado de verificación: el servidor determina `verificationStatus` a partir de su propio registro cacheado.
+   - El resultado de detección se registra en la tabla `photo_uploads` (`PrismaPhotoUploadRepository`) con un TTL configurable (`PHOTO_TTL_MINUTES`, `120` minutos por defecto), validación de pertenencia por sesión (`uploaderKey` / `uploaderId`), reserva atómica (`consumedAt`) y limpieza periódica de fotos huérfanas (`CleanupOrphanPhotos`).
+   - El cliente no puede falsificar el estado de verificación: el servidor determina `verificationStatus` a partir de su propio registro persistido.
 
 3. **Flujo de Advertencia al Usuario:**
    - Si `isAnimalDetected` es `false`, el frontend despliega un diálogo modal de advertencia informando que no se detectó un animal en la imagen y ofreciendo dos opciones:
@@ -54,7 +54,7 @@
 
 ## 4. Componentes Técnicos Relacionados
 
-- **Puerto:** `apps/backend/src/application/ports/AnimalDetectionPort.ts` (y `PhotoPorts.ts` para la caché del veredicto).
+- **Puerto:** `apps/backend/src/application/ports/AnimalDetectionPort.ts` (y `PhotoPorts.ts` / `PrismaPhotoUploadRepository.ts` para el registro persistente en `photo_uploads`).
 - **Adaptador:** `apps/backend/src/infrastructure/adapters/SmartVisionAdapter.ts`
 - **Reglas y casos de uso:** `domain/report.ts` (`discardError`), `application/use-cases/reports/UploadReportPhoto.ts`, `application/use-cases/rescuer/DiscardReport.ts` y `ListRescuerReports.ts`.
 - **Endpoints (`apps/backend/src/infrastructure/http/routes/`):**
