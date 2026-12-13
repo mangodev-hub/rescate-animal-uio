@@ -5,6 +5,7 @@ import '../../../../core/theme/report_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/brand_widgets.dart';
+import '../../../../core/widgets/huellas_mascot.dart';
 import '../../domain/entities/entities.dart';
 
 enum NoAnimalChoice { changePhoto, continueAnyway }
@@ -29,18 +30,7 @@ Future<NoAnimalChoice?> showNoAnimalDialog(
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: const BoxDecoration(
-                      color: AppColors.warm,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.image_search_rounded,
-                      color: AppColors.terracottaDeep,
-                    ),
-                  ),
+                  const HuellasMascot(mood: MascotMood.curious, size: 58),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(

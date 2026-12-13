@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/widgets/brand_widgets.dart';
@@ -17,6 +18,22 @@ class ReportPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<ReportController>();
+    final isWide = MediaQuery.sizeOf(context).width >= 900;
+
+    // En móvil el Paso 1 ocupa toda la pantalla con el mapa vivo de fondo.
+    if (controller.step == ReportStep.photo && !isWide) {
+      return PhotoStep(
+        key: const ValueKey('photo-mobile'),
+        uploading: controller.uploading,
+        error: controller.error,
+        location: controller.location,
+        detectingLocation: controller.detectingLocation,
+        onDetectLocation: controller.detectLocation,
+        onTrackCode: () => context.go('/seguimiento'),
+        onPhoto: (bytes) => _onPhoto(context, controller, bytes),
+      );
+    }
+
     final maxWidth = controller.step == ReportStep.photo ? 1080.0 : 600.0;
 
     return SoftBlobBackground(
@@ -26,24 +43,54 @@ class ReportPage extends StatelessWidget {
         child: ResponsiveCenter(
           maxWidth: maxWidth,
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
+            duration: const Duration(milliseconds: 300),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.03),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
             child: switch (controller.step) {
               ReportStep.photo => PhotoStep(
-                key: const ValueKey('photo'),
+                key: const ValueKey('photo-desktop'),
                 uploading: controller.uploading,
                 error: controller.error,
+                location: controller.location,
+                detectingLocation: controller.detectingLocation,
+                onDetectLocation: controller.detectLocation,
+                onTrackCode: () => context.go('/seguimiento'),
                 onPhoto: (bytes) => _onPhoto(context, controller, bytes),
               ),
-              ReportStep.details => DetailsStep(
+              ReportStep.details => Column(
                 key: const ValueKey('details'),
-                controller: controller,
-                onSubmit: () => _onSubmit(context, controller),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const ReportStepIndicator(currentStep: 2),
+                  const SizedBox(height: 18),
+                  DetailsStep(
+                    controller: controller,
+                    onSubmit: () => _onSubmit(context, controller),
+                  ),
+                ],
               ),
-              ReportStep.done => DoneStep(
+              ReportStep.done => Column(
                 key: const ValueKey('done'),
-                created: controller.created!,
-                location: controller.location,
-                onNewReport: controller.reset,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const ReportStepIndicator(currentStep: 3),
+                  const SizedBox(height: 18),
+                  DoneStep(
+                    created: controller.created!,
+                    location: controller.location,
+                    onNewReport: controller.reset,
+                  ),
+                ],
               ),
             },
           ),

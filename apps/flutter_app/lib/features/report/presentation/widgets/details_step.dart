@@ -6,6 +6,7 @@ import '../../../../core/theme/report_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/brand_widgets.dart';
+import '../../../../core/widgets/motion_widgets.dart';
 import '../../domain/entities/entities.dart';
 import '../controllers/report_controller.dart';
 import 'location_map_page.dart';
@@ -61,20 +62,31 @@ class _DetailsStepState extends State<DetailsStep> {
           ],
         ),
         const SizedBox(height: 16),
-        _PhotoPreview(
-          photo: photo,
-          continuedAnyway: c.continuedAnyway,
-          onChange: c.changePhoto,
+        FadeSlideIn(
+          offset: const Offset(0, 14),
+          child: _PhotoPreview(
+            photo: photo,
+            continuedAnyway: c.continuedAnyway,
+            onChange: c.changePhoto,
+          ),
         ),
         const SizedBox(height: 18),
-        _LocationCard(controller: c),
+        FadeSlideIn(
+          delay: const Duration(milliseconds: 60),
+          offset: const Offset(0, 14),
+          child: _LocationCard(controller: c),
+        ),
         const SizedBox(height: 24),
         SectionLabel('¿Cómo se ve?', required: true),
         const SizedBox(height: 10),
-        _SeveritySelector(
-          value: c.severity,
-          highlightMissing: c.severityMissing,
-          onChanged: c.setSeverity,
+        FadeSlideIn(
+          delay: const Duration(milliseconds: 120),
+          offset: const Offset(0, 14),
+          child: _SeveritySelector(
+            value: c.severity,
+            highlightMissing: c.severityMissing,
+            onChanged: c.setSeverity,
+          ),
         ),
         const SizedBox(height: 24),
         SectionLabel(
@@ -141,12 +153,6 @@ class _DetailsStepState extends State<DetailsStep> {
               : AppColors.brandGradient,
           onPressed: widget.onSubmit,
         ),
-        const SizedBox(height: 12),
-        PillButton(
-          label: 'Cambiar foto',
-          icon: Icons.refresh_rounded,
-          onPressed: c.changePhoto,
-        ),
       ],
     );
   }
@@ -165,6 +171,7 @@ class _PhotoPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isWide = MediaQuery.sizeOf(context).width >= 900;
     return AppCard(
       padding: EdgeInsets.zero,
       child: Column(
@@ -173,7 +180,7 @@ class _PhotoPreview extends StatelessWidget {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             child: Container(
               color: AppColors.sand,
-              constraints: const BoxConstraints(maxHeight: 380),
+              constraints: BoxConstraints(maxHeight: isWide ? 300 : 210),
               width: double.infinity,
               child: Image.memory(
                 photo.bytes,
@@ -196,12 +203,11 @@ class _PhotoPreview extends StatelessWidget {
                             color: AppColors.terracottaDeep,
                             background: AppColors.warm,
                           )
-                        : StatusPill(
-                            label:
-                                'Animal detectado · ${(photo.confidence * 100).round()}%',
+                        : const StatusPill(
+                            label: 'Foto válida · Animal detectado',
                             icon: Icons.verified_rounded,
-                            color: AppColors.forestDeep,
-                            background: AppColors.forestSoft,
+                            color: AppColors.leaf,
+                            background: AppColors.leafSoft,
                           ),
                   ),
                 ),

@@ -1,24 +1,38 @@
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/brand_widgets.dart';
+import '../../../../core/widgets/map_widgets.dart';
+import '../../../../core/widgets/motion_widgets.dart';
+import '../../domain/entities/entities.dart';
 
-/// RF02 (HU02) — Paso 1: foto desde cámara, galería o arrastrar y soltar.
+/// RF02 (HU02) — Paso 1: Mapa Vivo de Quito + Glassmorphism Flotante (móvil)
+/// y vista de dos columnas con arrastrar-soltar en escritorio.
 class PhotoStep extends StatefulWidget {
   const PhotoStep({
     super.key,
     required this.uploading,
     required this.onPhoto,
+    required this.location,
+    required this.detectingLocation,
+    required this.onDetectLocation,
+    required this.onTrackCode,
     this.error,
   });
 
   final bool uploading;
-  final String? error;
   final Future<void> Function(Uint8List bytes) onPhoto;
+  final LocationData location;
+  final bool detectingLocation;
+  final VoidCallback onDetectLocation;
+  final VoidCallback onTrackCode;
+  final String? error;
 
   @override
   State<PhotoStep> createState() => _PhotoStepState();
@@ -26,7 +40,9 @@ class PhotoStep extends StatefulWidget {
 
 class _PhotoStepState extends State<PhotoStep> {
   final _picker = ImagePicker();
+  final _mapController = MapController();
   bool _dragHover = false;
+  bool _tipsExpanded = false;
 
   static const _tips = [
     'Acércate solo si es seguro para ti.',
@@ -34,15 +50,32 @@ class _PhotoStepState extends State<PhotoStep> {
     'Una foto es suficiente para empezar.',
   ];
 
-  /// Arrastrar y soltar solo tiene sentido con mouse: computadores con Windows,
-  /// macOS o Linux. En web, `defaultTargetPlatform` refleja el sistema del
-  /// navegador, así que un celular (Android/iOS) no muestra esta opción.
-  bool get _supportsDrop => switch (defaultTargetPlatform) {
+  bool get _isDesktopPlatform => switch (defaultTargetPlatform) {
     TargetPlatform.windows ||
     TargetPlatform.macOS ||
     TargetPlatform.linux => true,
     _ => false,
   };
+
+  @override
+  void didUpdateWidget(covariant PhotoStep oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.location.latitude != widget.location.latitude ||
+        oldWidget.location.longitude != widget.location.longitude) {
+      try {
+        _mapController.move(
+          LatLng(widget.location.latitude, widget.location.longitude),
+          15.5,
+        );
+      } catch (_) {}
+    }
+  }
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
 
   Future<void> _pick(ImageSource source) async {
     try {
@@ -77,60 +110,717 @@ class _PhotoStepState extends State<PhotoStep> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final isWide = MediaQuery.sizeOf(context).width >= 900;
+    final supportsDrop = isWide && _isDesktopPlatform;
+    return isWide
+        ? _buildDesktop(context, supportsDrop)
+        : _buildMobileLiveMap(context);
+  }
 
-    final intro = Column(
-      crossAxisAlignment: isWide
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
+  Widget _buildMobileLiveMap(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final point = LatLng(widget.location.latitude, widget.location.longitude);
+
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        Text(
-          '¿Viste un animal en riesgo?',
-          textAlign: isWide ? TextAlign.start : TextAlign.center,
-          style: textTheme.headlineLarge?.copyWith(fontSize: isWide ? 44 : 30),
+        // 1. Mapa vivo de Quito de fondo
+        FlutterMap(
+          mapController: _mapController,
+          options: MapOptions(
+            backgroundColor: const Color(0xFFE7ECE9),
+            initialCenter: point,
+            initialZoom: 15.5,
+            minZoom: 11,
+            maxZoom: 18,
+            interactionOptions: const InteractionOptions(
+              flags: InteractiveFlag.drag | InteractiveFlag.pinchZoom,
+            ),
+          ),
+          children: [
+            osmTileLayer(),
+            MarkerLayer(
+              markers: [
+                Marker(
+                  point: point,
+                  width: 72,
+                  height: 72,
+                  alignment: Alignment.center,
+                  child: const PulseHalo(
+                    color: AppColors.leaf,
+                    size: 62,
+                    child: BrandPin(size: 46),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-        const SizedBox(height: 10),
-        Text(
-          'Sube una foto y avisamos a los rescatistas cercanos. No necesitas cuenta.',
-          textAlign: isWide ? TextAlign.start : TextAlign.center,
-          style: GoogleFonts.geist(
-            color: AppColors.muted,
-            fontSize: 15.5,
-            height: 1.45,
+
+        // 2. Degradado inferior suave para integrar la hoja flotante
+        IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: const [0.0, 0.35, 0.72, 1.0],
+                colors: [
+                  Colors.black.withValues(alpha: 0.04),
+                  Colors.transparent,
+                  AppColors.canvas.withValues(alpha: 0.45),
+                  AppColors.canvas.withValues(alpha: 0.90),
+                ],
+              ),
+            ),
           ),
         ),
-        const SizedBox(height: 20),
-        for (var i = 0; i < _tips.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+
+        // 3. Barra superior flotante de vidrio: marca + sector
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: SafeArea(
+            bottom: false,
+            child: FadeSlideIn(
+              offset: const Offset(0, -14),
+              duration: const Duration(milliseconds: 340),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                child: Row(
+                  children: [
+                    GlassSurface(
+                      borderRadius: BorderRadius.circular(999),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 9,
+                      ),
+                      child: const BrandWordmark(size: 16.5),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: _LocationGlassPill(
+                          sector: widget.location.sector,
+                          detecting: widget.detectingLocation,
+                          onTap: widget.onDetectLocation,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        // 4. Hoja inferior flotante con acciones principales en zona del pulgar
+        Positioned(
+          left: 14,
+          right: 14,
+          bottom: 96 + bottomInset,
+          child: FadeSlideIn(
+            offset: const Offset(0, 28),
+            delay: const Duration(milliseconds: 70),
+            duration: const Duration(milliseconds: 420),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: size.height * 0.62),
+            child: GlassSurface(
+              borderRadius: BorderRadius.circular(30),
+              blur: 20,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.glassSheet,
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 36,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: AppColors.line,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (widget.error != null) ...[
+                        NoticeBanner(
+                          message: widget.error!,
+                          type: NoticeType.error,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      Row(
+                        children: [
+                          const Flexible(
+                            child: StatusPill(
+                              label: 'Sin cuenta · Alerta inmediata',
+                              icon: Icons.bolt_rounded,
+                              color: AppColors.leaf,
+                              background: AppColors.leafSoft,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '© OSM',
+                            style: GoogleFonts.geist(
+                              color: AppColors.subtle,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        '¿Viste un animal en riesgo?',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.ink,
+                          letterSpacing: -0.5,
+                          height: 1.15,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Toma una foto y avisamos a los rescatistas cercanos.',
+                        style: GoogleFonts.geist(
+                          color: AppColors.muted,
+                          fontSize: 13.5,
+                          height: 1.35,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      GradientButton(
+                        label: widget.uploading
+                            ? 'Analizando con IA…'
+                            : 'Tomar foto y reportar',
+                        icon: Icons.photo_camera_rounded,
+                        height: 54,
+                        gradient: AppColors.actionGradient,
+                        loading: widget.uploading,
+                        onPressed: () => _pick(ImageSource.camera),
+                      ),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 220),
+                        child: widget.uploading
+                            ? Padding(
+                                key: const ValueKey('analyzing'),
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    PulseHalo(
+                                      color: AppColors.leaf,
+                                      size: 18,
+                                      child: Container(
+                                        width: 7,
+                                        height: 7,
+                                        decoration: const BoxDecoration(
+                                          color: AppColors.leaf,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Analizando la foto con IA…',
+                                      style: GoogleFonts.geist(
+                                        color: AppColors.leaf,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : const SizedBox.shrink(key: ValueKey('idle')),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: PillButton(
+                              label: 'Galería',
+                              icon: Icons.photo_library_outlined,
+                              height: 46,
+                              onPressed: widget.uploading
+                                  ? null
+                                  : () => _pick(ImageSource.gallery),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: PillButton(
+                              label: 'Con código',
+                              icon: Icons.qr_code_2_rounded,
+                              height: 46,
+                              onPressed: widget.onTrackCode,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      _TipsAccordion(
+                        tips: _tips,
+                        expanded: _tipsExpanded,
+                        onToggle: () =>
+                            setState(() => _tipsExpanded = !_tipsExpanded),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDesktop(BuildContext context, bool supportsDrop) {
+    final point = LatLng(widget.location.latitude, widget.location.longitude);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.error != null) ...[
+          NoticeBanner(message: widget.error!, type: NoticeType.error),
+          const SizedBox(height: 16),
+        ],
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Columna izquierda: mapa vivo de Quito + consejos alineados
+            Expanded(
+              flex: 6,
+              child: FadeSlideIn(
+                offset: const Offset(0, 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      height: 360,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(28),
+                        boxShadow: AppColors.cardShadow,
+                        border: Border.all(color: AppColors.line),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        children: [
+                          FlutterMap(
+                            mapController: _mapController,
+                            options: MapOptions(
+                              backgroundColor: const Color(0xFFE7ECE9),
+                              initialCenter: point,
+                              initialZoom: 15.5,
+                              minZoom: 11,
+                              maxZoom: 18,
+                              interactionOptions: const InteractionOptions(
+                                flags:
+                                    InteractiveFlag.drag |
+                                    InteractiveFlag.pinchZoom,
+                              ),
+                            ),
+                            children: [
+                              osmTileLayer(),
+                              MarkerLayer(
+                                markers: [
+                                  Marker(
+                                    point: point,
+                                    width: 72,
+                                    height: 72,
+                                    alignment: Alignment.center,
+                                    child: const PulseHalo(
+                                      color: AppColors.leaf,
+                                      size: 62,
+                                      child: BrandPin(size: 48),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              osmAttribution(),
+                            ],
+                          ),
+                        Positioned(
+                          top: 14,
+                          left: 14,
+                          right: 14,
+                          child: Row(
+                            children: [
+                              _LocationGlassPill(
+                                sector: widget.location.sector,
+                                detecting: widget.detectingLocation,
+                                onTap: widget.onDetectLocation,
+                              ),
+                              const Spacer(),
+                              GlassSurface(
+                                borderRadius: BorderRadius.circular(999),
+                                child: Material(
+                                  type: MaterialType.transparency,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(999),
+                                    onTap: widget.detectingLocation
+                                        ? null
+                                        : widget.onDetectLocation,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.my_location_rounded,
+                                            size: 16,
+                                            color: AppColors.ink,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            'Usar mi ubicación',
+                                            style: GoogleFonts.geist(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.ink,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Antes de tomar la foto',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 12),
+                        _TipsList(tips: _tips),
+                      ],
+                    ),
+                  ),
+                ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 32),
+
+            // Columna derecha: tarjeta de acción con dropzone
+            Expanded(
+              flex: 5,
+              child: FadeSlideIn(
+                delay: const Duration(milliseconds: 90),
+                offset: const Offset(0, 18),
+                child: AppCard(
+                padding: const EdgeInsets.all(26),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: StatusPill(
+                        label: 'Sin cuenta · Rápido · Quito',
+                        icon: Icons.bolt_rounded,
+                        color: AppColors.leaf,
+                        background: AppColors.leafSoft,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      '¿Viste un animal en riesgo?',
+                      style: Theme.of(
+                        context,
+                      ).textTheme.headlineLarge?.copyWith(fontSize: 32),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Sube una foto y avisamos a los rescatistas cercanos. No necesitas cuenta.',
+                      style: GoogleFonts.geist(
+                        color: AppColors.muted,
+                        fontSize: 15,
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    _DropZone(
+                      enabled: supportsDrop && !widget.uploading,
+                      hover: _dragHover,
+                      onHover: (v) => setState(() => _dragHover = v),
+                      onDrop: _onDrop,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          GradientButton(
+                            label: widget.uploading
+                                ? 'Analizando con IA…'
+                                : 'Tomar foto y reportar',
+                            icon: Icons.photo_camera_rounded,
+                            height: 56,
+                            gradient: AppColors.actionGradient,
+                            loading: widget.uploading,
+                            onPressed: () => _pick(ImageSource.camera),
+                          ),
+                          const SizedBox(height: 12),
+                          PillButton(
+                            label: 'Escoger de la galería',
+                            icon: Icons.photo_library_outlined,
+                            height: 50,
+                            onPressed: widget.uploading
+                                ? null
+                                : () => _pick(ImageSource.gallery),
+                          ),
+                          if (supportsDrop) ...[
+                            const SizedBox(height: 14),
+                            Text(
+                              'o arrastra una foto aquí · JPG o PNG',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.geist(
+                                color: AppColors.muted,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextButton.icon(
+                      onPressed: widget.onTrackCode,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.ink,
+                      ),
+                      icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                      label: Text(
+                        'Consultar reporte con código',
+                        style: GoogleFonts.geist(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _LocationGlassPill extends StatelessWidget {
+  const _LocationGlassPill({
+    required this.sector,
+    required this.detecting,
+    required this.onTap,
+  });
+
+  final String sector;
+  final bool detecting;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassSurface(
+      borderRadius: BorderRadius.circular(999),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: detecting ? null : onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
-              mainAxisSize: isWide ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (detecting)
+                  const SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.leaf,
+                    ),
+                  )
+                else
+                  PulseHalo(
+                    color: AppColors.leaf,
+                    size: 16,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: AppColors.leaf,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 7),
+                Flexible(
+                  child: Text(
+                    detecting ? 'Ubicando…' : sector,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.geist(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Icon(
+                  Icons.my_location_rounded,
+                  size: 14,
+                  color: AppColors.muted,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TipsAccordion extends StatelessWidget {
+  const _TipsAccordion({
+    required this.tips,
+    required this.expanded,
+    required this.onToggle,
+  });
+
+  final List<String> tips;
+  final bool expanded;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.field,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onToggle,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.shield_outlined,
+                    size: 17,
+                    color: AppColors.leaf,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Consejos rápidos (${tips.length})',
+                      style: GoogleFonts.geist(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    expanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    size: 20,
+                    color: AppColors.muted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AnimatedCrossFade(
+            firstChild: const SizedBox.shrink(),
+            secondChild: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+              child: _TipsList(tips: tips),
+            ),
+            crossFadeState: expanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            duration: const Duration(milliseconds: 180),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TipsList extends StatelessWidget {
+  const _TipsList({required this.tips});
+
+  final List<String> tips;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < tips.length; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: i == tips.length - 1 ? 0 : 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Container(
-                  width: 28,
-                  height: 28,
+                  width: 24,
+                  height: 24,
                   alignment: Alignment.center,
                   decoration: const BoxDecoration(
-                    color: AppColors.forestSoft,
+                    color: AppColors.leafSoft,
                     shape: BoxShape.circle,
                   ),
                   child: Text(
                     '${i + 1}',
                     style: GoogleFonts.plusJakartaSans(
                       fontWeight: FontWeight.w800,
-                      fontSize: 13,
-                      color: AppColors.forestDeep,
+                      fontSize: 12,
+                      color: AppColors.leaf,
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Flexible(
+                const SizedBox(width: 10),
+                Expanded(
                   child: Text(
-                    _tips[i],
+                    tips[i],
                     style: GoogleFonts.geist(
-                      fontSize: 14.5,
+                      fontSize: 13,
                       fontWeight: FontWeight.w500,
+                      color: AppColors.ink,
                     ),
                   ),
                 ),
@@ -138,148 +828,6 @@ class _PhotoStepState extends State<PhotoStep> {
             ),
           ),
       ],
-    );
-
-    final dropZone = _DropZone(
-      enabled: _supportsDrop && !widget.uploading,
-      hover: _dragHover,
-      onHover: (v) => setState(() => _dragHover = v),
-      onDrop: _onDrop,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _CameraButton(
-            uploading: widget.uploading,
-            onTap: () => _pick(ImageSource.camera),
-          ),
-          const SizedBox(height: 20),
-          if (widget.uploading)
-            Text(
-              'Analizando la foto con IA…',
-              style: GoogleFonts.geist(
-                fontWeight: FontWeight.w600,
-                color: AppColors.forestDeep,
-              ),
-            )
-          else ...[
-            SizedBox(
-              width: 260,
-              child: PillButton(
-                label: 'Escoger de la galería',
-                icon: Icons.photo_library_outlined,
-                onPressed: () => _pick(ImageSource.gallery),
-              ),
-            ),
-            if (_supportsDrop) ...[
-              const SizedBox(height: 14),
-              Text(
-                'o arrastra una foto aquí · JPG o PNG',
-                style: GoogleFonts.geist(
-                  color: AppColors.muted,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ],
-        ],
-      ),
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const BrandHeroBanner(
-          tagline: 'Una foto basta para\nalertar a los rescatistas.',
-          chipText: 'Sin cuenta · Rápido · Quito',
-          icon: Icons.pets_rounded,
-        ),
-        const SizedBox(height: 26),
-        if (widget.error != null) ...[
-          NoticeBanner(message: widget.error!, type: NoticeType.error),
-          const SizedBox(height: 16),
-        ],
-        if (isWide)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(child: intro),
-              const SizedBox(width: 48),
-              Expanded(child: dropZone),
-            ],
-          )
-        else ...[
-          intro,
-          const SizedBox(height: 14),
-          dropZone,
-        ],
-      ],
-    );
-  }
-}
-
-class _CameraButton extends StatelessWidget {
-  const _CameraButton({required this.uploading, required this.onTap});
-
-  final bool uploading;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Tomar foto con la cámara',
-      child: Container(
-        width: 172,
-        height: 172,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: AppColors.heroGradient,
-          boxShadow: AppColors.buttonShadow,
-          border: Border.all(
-            color: AppColors.forestSoft,
-            width: 8,
-            strokeAlign: BorderSide.strokeAlignOutside,
-          ),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: uploading ? null : onTap,
-            child: Center(
-              child: uploading
-                  ? const SizedBox(
-                      width: 42,
-                      height: 42,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 3,
-                      ),
-                    )
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.photo_camera_rounded,
-                          color: Colors.white,
-                          size: 42,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Tomar foto',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -304,17 +852,15 @@ class _DropZone extends StatelessWidget {
     final zone = CustomPaint(
       painter: _DashedRRectPainter(
         color: hover ? AppColors.leaf : AppColors.forestMist,
-        radius: 32,
+        radius: 24,
       ),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: hover
-              ? AppColors.forestTint
-              : AppColors.surface.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(32),
+          color: hover ? AppColors.leafSoft.withValues(alpha: 0.45) : AppColors.field,
+          borderRadius: BorderRadius.circular(24),
         ),
         child: child,
       ),
@@ -340,7 +886,7 @@ class _DashedRRectPainter extends CustomPainter {
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8;
+      ..strokeWidth = 1.6;
     final path = Path()
       ..addRRect(
         RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),

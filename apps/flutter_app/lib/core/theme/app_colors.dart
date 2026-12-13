@@ -51,6 +51,7 @@ abstract final class AppColors {
 
   // Vidrio esmerilado
   static const glassLight = Color(0xB8FFFFFF); // ~72 % blanco
+  static const glassSheet = Color(0xEBFFFFFF); // ~92 % blanco para hojas flotantes
   static const glassLightBorder = Color(0x99FFFFFF);
   static const glassDark = Color(0xD9161618); // ~85 % grafito
   static const glassDarkBorder = Color(0x1FFFFFFF);
@@ -60,6 +61,13 @@ abstract final class AppColors {
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [Color(0xFF2A2A2E), ink],
+  );
+
+  /// Acción principal de reporte sobre el mapa: verde marca vivo.
+  static const actionGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFF1B9665), Color(0xFF136E4A)],
   );
 
   /// Tarjetas destacadas oscuras (héroe, código de seguimiento).

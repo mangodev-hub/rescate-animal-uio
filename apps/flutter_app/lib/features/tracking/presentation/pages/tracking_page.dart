@@ -13,7 +13,9 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/report_ui.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/brand_widgets.dart';
+import '../../../../core/widgets/huellas_mascot.dart';
 import '../../../../core/widgets/map_widgets.dart';
+import '../../../../core/widgets/motion_widgets.dart';
 import '../../domain/entities/tracking_info.dart';
 import '../../domain/usecases/get_case_status.dart';
 import '../controllers/tracking_controller.dart';
@@ -138,26 +140,20 @@ class _TrackingPageState extends State<TrackingPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const BrandHeroBanner(
-                  tagline: 'Sigue el avance de tu\nreporte sin crear cuenta.',
-                  chipText: 'Consulta pública por código',
-                  icon: Icons.track_changes_rounded,
-                  compact: true,
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'Estado de mi reporte',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Ingresa el código que recibiste al enviar tu reporte.',
-                  style: GoogleFonts.geist(
-                    color: AppColors.muted,
-                    fontSize: 15,
+                ScreenHeader(
+                  eyebrow: 'CONSULTA PÚBLICA · SIN CUENTA',
+                  title: 'Estado de mi reporte',
+                  subtitle: 'Ingresa el código que recibiste al enviar tu reporte.',
+                  trailing: HuellasMascot(
+                    mood: _info != null
+                        ? _mascotMoodForStatus(_info!.status)
+                        : (_error != null
+                              ? MascotMood.sad
+                              : MascotMood.curious),
+                    size: 58,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 TextField(
                   controller: _codeController,
                   textCapitalization: TextCapitalization.characters,
@@ -194,10 +190,14 @@ class _TrackingPageState extends State<TrackingPage> {
                     message: _error!,
                   ),
                 if (_info != null)
-                  _TrackingResult(
-                    info: _info!,
-                    onRefresh: () => _search(silent: true),
-                    refreshStatus: _AutoRefreshStatus(controller: _controller),
+                  FadeSlideIn(
+                    key: ValueKey(_info!.trackingCode),
+                    offset: const Offset(0, 18),
+                    child: _TrackingResult(
+                      info: _info!,
+                      onRefresh: () => _search(silent: true),
+                      refreshStatus: _AutoRefreshStatus(controller: _controller),
+                    ),
                   ),
               ],
             ),
@@ -330,6 +330,8 @@ class _TrackingResult extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
+              _MascotStatusStrip(status: info.status),
+              const SizedBox(height: 12),
               _StatusTimeline(entries: info.timeline),
               const SizedBox(height: 4),
               refreshStatus,
@@ -482,7 +484,7 @@ class _Dot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final dot = Container(
       width: 36,
       height: 36,
       decoration: BoxDecoration(
@@ -501,6 +503,10 @@ class _Dot extends StatelessWidget {
         color: entry.reached ? Colors.white : AppColors.forestMist,
       ),
     );
+    if (entry.current && entry.step != CaseStep.cerrado) {
+      return PulseHalo(color: AppColors.leaf, size: 44, child: dot);
+    }
+    return dot;
   }
 }
 
@@ -617,6 +623,96 @@ class _AutoRefreshStatus extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+MascotMood _mascotMoodForStatus(String status) => switch (status) {
+  'EN_RUTA' => MascotMood.onRoute,
+  'RESCATADO' => MascotMood.rescued,
+  'CERRADO' => MascotMood.sleeping,
+  'DESCARTADO' || 'CANCELADO' => MascotMood.sad,
+  _ => MascotMood.idle,
+};
+
+class _MascotStatusStrip extends StatelessWidget {
+  const _MascotStatusStrip({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final mood = _mascotMoodForStatus(status);
+    final (String headline, String caption, Color bg, Color border) =
+        switch (status) {
+          'EN_RUTA' => (
+            '¡Un rescatista va en camino!',
+            'Estamos atentos mientras llega al punto del reporte.',
+            AppColors.leafSoft,
+            AppColors.leafLine,
+          ),
+          'RESCATADO' => (
+            '¡Buena noticia! Ya fue rescatado',
+            'El animal recibió atención y está a salvo.',
+            AppColors.leafSoft,
+            AppColors.leafLine,
+          ),
+          'CERRADO' => (
+            'Caso cerrado',
+            'Gracias por reportar y cuidar a los animales de Quito.',
+            AppColors.forestTint,
+            AppColors.line,
+          ),
+          'DESCARTADO' || 'CANCELADO' => (
+            'Reporte cerrado sin rescate',
+            'Este reporte ya no se encuentra activo.',
+            AppColors.brickSoft,
+            AppColors.brickLine,
+          ),
+          _ => (
+            'Alerta publicada',
+            'Esperando a que un rescatista cercano tome el caso.',
+            AppColors.forestTint,
+            AppColors.line,
+          ),
+        };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        children: [
+          HuellasMascot(mood: mood, size: 60, showBackdrop: false),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  headline,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  caption,
+                  style: GoogleFonts.geist(
+                    fontSize: 12.5,
+                    color: AppColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../config/app_config.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'motion_widgets.dart';
 
 /// Fondo gris perla con dos halos difusos (verde de marca y cálido): dan
 /// profundidad y algo que «esmerilar» a las superficies de vidrio.
@@ -255,10 +256,13 @@ class InitialsAvatar extends StatelessWidget {
   }
 }
 
-/// Relleno vertical de una pantalla con scroll. Suma el espacio que ocupa la
-/// barra de navegación flotante (el contenido pasa por detrás de su vidrio).
-EdgeInsets pageScrollPadding(BuildContext context, {double top = 16}) =>
-    EdgeInsets.only(top: top, bottom: 32 + MediaQuery.paddingOf(context).bottom);
+/// Relleno vertical de una pantalla con scroll. En móvil suma el espacio que
+/// ocupa la barra de navegación flotante (el contenido pasa por detrás de su vidrio).
+EdgeInsets pageScrollPadding(BuildContext context, {double top = 16}) {
+  final isWide = MediaQuery.sizeOf(context).width >= 900;
+  final bottom = isWide ? 40.0 : 112.0 + MediaQuery.paddingOf(context).bottom;
+  return EdgeInsets.only(top: top, bottom: bottom);
+}
 
 /// Centra el contenido con un ancho máximo cómodo en escritorio.
 class ResponsiveCenter extends StatelessWidget {
@@ -544,52 +548,60 @@ class GradientButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !loading;
-    return AnimatedOpacity(
-      duration: const Duration(milliseconds: 180),
-      opacity: enabled ? 1 : 0.6,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: gradient,
-          borderRadius: BorderRadius.circular(999),
-          boxShadow: enabled ? AppColors.buttonShadow : null,
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
+    return TapBounce(
+      enabled: enabled,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 180),
+        opacity: enabled ? 1 : 0.6,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: gradient,
             borderRadius: BorderRadius.circular(999),
-            onTap: enabled ? onPressed : null,
-            child: SizedBox(
-              height: height,
-              child: Center(
-                child: loading
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (icon != null) ...[
-                            Icon(icon, color: Colors.white, size: 20),
-                            const SizedBox(width: 8),
-                          ],
-                          Flexible(
-                            child: Text(
-                              label,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
+            boxShadow: enabled ? AppColors.buttonShadow : null,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: enabled ? onPressed : null,
+              child: SizedBox(
+                height: height,
+                child: Center(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: loading
+                        ? const SizedBox(
+                            key: ValueKey('loading'),
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.4,
+                              color: Colors.white,
                             ),
+                          )
+                        : Row(
+                            key: ValueKey('label-$label'),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (icon != null) ...[
+                                Icon(icon, color: Colors.white, size: 20),
+                                const SizedBox(width: 8),
+                              ],
+                              Flexible(
+                                child: Text(
+                                  label,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -624,31 +636,37 @@ class PillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
-      child: OutlinedButton(
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: background,
-          foregroundColor: foreground,
-          side: BorderSide(color: borderColor),
-          shape: const StadiumBorder(),
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          textStyle: GoogleFonts.plusJakartaSans(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
+    return TapBounce(
+      enabled: onPressed != null,
+      child: SizedBox(
+        height: height,
+        child: OutlinedButton(
+          onPressed: onPressed,
+          style: OutlinedButton.styleFrom(
+            backgroundColor: background,
+            foregroundColor: foreground,
+            side: BorderSide(color: borderColor),
+            shape: const StadiumBorder(),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            textStyle: GoogleFonts.plusJakartaSans(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (leading != null) ...[leading!, const SizedBox(width: 8)],
-            if (icon != null) ...[
-              Icon(icon, size: 19),
-              const SizedBox(width: 8),
-            ],
-            Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-          ],
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (leading != null) ...[leading!, const SizedBox(width: 6)],
+                if (icon != null) ...[
+                  Icon(icon, size: 18),
+                  const SizedBox(width: 6),
+                ],
+                Text(label, maxLines: 1, softWrap: false),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -971,6 +989,125 @@ class ReportPhoto extends StatelessWidget {
           size: 32,
         ),
       ),
+    );
+  }
+}
+
+/// Indicador de progreso de 3 pasos del flujo de reporte (Foto · Detalles · Código).
+class ReportStepIndicator extends StatelessWidget {
+  const ReportStepIndicator({super.key, required this.currentStep});
+
+  /// Paso actual: `1` (Foto), `2` (Detalles) o `3` (Código).
+  final int currentStep;
+
+  static const _steps = ['Foto', 'Detalles', 'Código'];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.line),
+        boxShadow: AppColors.cardShadow,
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < _steps.length; i++) ...[
+            _StepDot(
+              number: i + 1,
+              label: _steps[i],
+              completed: i + 1 < currentStep,
+              active: i + 1 == currentStep,
+            ),
+            if (i < _steps.length - 1)
+              Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  height: 2,
+                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: i + 1 < currentStep
+                        ? AppColors.leaf
+                        : AppColors.line,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _StepDot extends StatelessWidget {
+  const _StepDot({
+    required this.number,
+    required this.label,
+    required this.completed,
+    required this.active,
+  });
+
+  final int number;
+  final String label;
+  final bool completed;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = completed
+        ? AppColors.leaf
+        : active
+        ? AppColors.ink
+        : AppColors.sand;
+    final fg = (completed || active) ? Colors.white : AppColors.muted;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          width: 24,
+          height: 24,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: completed
+                ? const Icon(
+                    Icons.check_rounded,
+                    key: ValueKey('done'),
+                    size: 14,
+                    color: Colors.white,
+                  )
+                : Text(
+                    '$number',
+                    key: ValueKey('num-$number'),
+                    style: GoogleFonts.plusJakartaSans(
+                      color: fg,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: GoogleFonts.geist(
+            fontSize: 12.5,
+            fontWeight: active || completed ? FontWeight.w700 : FontWeight.w500,
+            color: active
+                ? AppColors.ink
+                : completed
+                ? AppColors.leaf
+                : AppColors.muted,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -10,11 +10,14 @@ import '../../../../core/pwa/pwa_install.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/brand_widgets.dart';
+import '../../../../core/widgets/huellas_mascot.dart';
+import '../../../../core/widgets/motion_widgets.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/usecases/register_user.dart';
 import '../../domain/usecases/social_login.dart';
 import '../controllers/session_controller.dart';
 import '../user_role_ui.dart';
+import '../widgets/account_options_sheet.dart';
 import '../widgets/google_sign_in_button.dart';
 
 enum _AuthMode { login, register, forgot }
@@ -54,6 +57,8 @@ class _AuthFormState extends State<_AuthForm> {
   final _password = TextEditingController();
   final _phone = TextEditingController();
   final _zone = TextEditingController();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
 
   _AuthMode _mode = _AuthMode.login;
   UserRole _role = UserRole.ciudadano;
@@ -67,7 +72,26 @@ class _AuthFormState extends State<_AuthForm> {
   bool _offerResend = false;
 
   @override
+  void initState() {
+    super.initState();
+    _emailFocus.addListener(_onMascotInputChange);
+    _passwordFocus.addListener(_onMascotInputChange);
+    _email.addListener(_onMascotInputChange);
+  }
+
+  void _onMascotInputChange() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _emailFocus
+      ..removeListener(_onMascotInputChange)
+      ..dispose();
+    _passwordFocus
+      ..removeListener(_onMascotInputChange)
+      ..dispose();
+    _email.removeListener(_onMascotInputChange);
     for (final c in [_name, _email, _password, _phone, _zone]) {
       c.dispose();
     }
@@ -186,6 +210,11 @@ class _AuthFormState extends State<_AuthForm> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final sessionError = context.select<SessionController, String?>(
+      (s) => s.authError,
+    );
+    final bannerMessage = _feedback ?? sessionError;
+    final bannerIsError = _feedback != null ? _feedbackIsError : true;
     final (title, subtitle) = switch (_mode) {
       _AuthMode.login => (
         'Bienvenido de vuelta',
@@ -201,17 +230,47 @@ class _AuthFormState extends State<_AuthForm> {
       ),
     };
 
+    final MascotMood mascotMood;
+    if (_passwordFocus.hasFocus && _mode != _AuthMode.forgot) {
+      mascotMood = _obscure ? MascotMood.coveringEyes : MascotMood.peeking;
+    } else if (bannerMessage != null && bannerIsError) {
+      mascotMood = MascotMood.sad;
+    } else if (bannerMessage != null && !bannerIsError) {
+      mascotMood = MascotMood.happy;
+    } else if (_mode == _AuthMode.forgot) {
+      mascotMood = MascotMood.curious;
+    } else {
+      mascotMood = MascotMood.idle;
+    }
+
+    final lookOffset = _emailFocus.hasFocus
+        ? ((_email.text.length / 24.0).clamp(0.0, 1.0) * 1.5 - 0.75)
+        : 0.0;
+
     return Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const BrandHeroBanner(
-            tagline: 'Rescate animal en Quito,\na un toque de distancia.',
-            chipText: 'Rescatistas verificados · DMQ',
-            icon: Icons.volunteer_activism_rounded,
+          const Center(child: BrandWordmark(size: 24)),
+          const SizedBox(height: 10),
+          const Center(
+            child: StatusPill(
+              label: 'Rescatistas verificados · DMQ',
+              icon: Icons.verified_user_outlined,
+              color: AppColors.leaf,
+              background: AppColors.leafSoft,
+            ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 14),
+          Center(
+            child: HuellasMascot(
+              mood: mascotMood,
+              lookOffset: lookOffset,
+              size: 88,
+            ),
+          ),
+          const SizedBox(height: 10),
           Text(
             title,
             textAlign: TextAlign.center,
@@ -251,6 +310,7 @@ class _AuthFormState extends State<_AuthForm> {
 
           TextFormField(
             controller: _email,
+            focusNode: _emailFocus,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
             decoration: const InputDecoration(
@@ -269,6 +329,7 @@ class _AuthFormState extends State<_AuthForm> {
             const SizedBox(height: 14),
             TextFormField(
               controller: _password,
+              focusNode: _passwordFocus,
               obscureText: _obscure,
               autofillHints: const [AutofillHints.password],
               onFieldSubmitted: (_) => _submit(),
@@ -406,11 +467,11 @@ class _AuthFormState extends State<_AuthForm> {
             ),
           ],
 
-          if (_feedback != null) ...[
+          if (bannerMessage != null) ...[
             const SizedBox(height: 12),
             NoticeBanner(
-              message: _feedback!,
-              type: _feedbackIsError ? NoticeType.error : NoticeType.success,
+              message: bannerMessage,
+              type: bannerIsError ? NoticeType.error : NoticeType.success,
             ),
           ],
 
@@ -705,50 +766,122 @@ class _AccountView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            gradient: AppColors.heroGradient,
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: AppColors.liftShadow,
-          ),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 32,
-                backgroundColor: const Color(0xFFDDE9D3),
-                child: Text(
-                  user.initials,
-                  style: GoogleFonts.plusJakartaSans(
-                    color: AppColors.forestDeep,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
+        TapBounce(
+          child: Tooltip(
+            message: 'Opciones de cuenta',
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: AppColors.heroGradient,
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: AppColors.liftShadow,
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(28),
+                  onTap: () => showAccountOptionsSheet(context, user),
+                  child: Padding(
+                    padding: const EdgeInsets.all(22),
+                    child: Row(
+                      children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            CircleAvatar(
+                              radius: 32,
+                              backgroundColor: const Color(0xFFDDE9D3),
+                              child: Text(
+                                user.initials,
+                                style: GoogleFonts.plusJakartaSans(
+                                  color: AppColors.forestDeep,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              right: -2,
+                              bottom: -2,
+                              child: Container(
+                                width: 24,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppColors.ink,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.settings_rounded,
+                                  size: 13,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Hola, ${user.firstName}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.headlineSmall?.copyWith(
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                user.email,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                softWrap: false,
+                                style: GoogleFonts.geist(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.tune_rounded,
+                                    size: 13,
+                                    color: Colors.white.withValues(alpha: 0.72),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    'Opciones de cuenta',
+                                    style: GoogleFonts.geist(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.72,
+                                      ),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: Colors.white.withValues(alpha: 0.7),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Hola, ${user.firstName}',
-                      style: textTheme.headlineSmall?.copyWith(
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      user.email,
-                      style: GoogleFonts.geist(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
         const SizedBox(height: 18),
@@ -774,6 +907,22 @@ class _AccountView extends StatelessWidget {
           child: Column(
             children: [
               _InfoRow(label: 'Nombre', value: Text(user.name)),
+              _InfoRow(
+                label: 'Correo',
+                value: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: SelectableText(
+                    user.email,
+                    maxLines: 1,
+                    style: GoogleFonts.geist(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13.5,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+              ),
               _InfoRow(
                 label: 'Rol',
                 value: StatusPill(
@@ -820,7 +969,7 @@ class _AccountView extends StatelessWidget {
         // Acceso privado: solo el administrador ve este botón y la ruta /admin.
         if (user.role == UserRole.admin && user.isActive) ...[
           PillButton(
-            label: 'Verificación de cuentas',
+            label: 'Panel de administración',
             icon: Icons.admin_panel_settings_rounded,
             foreground: AppColors.terracottaDeep,
             background: AppColors.warm,

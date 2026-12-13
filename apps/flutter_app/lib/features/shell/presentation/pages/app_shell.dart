@@ -65,7 +65,8 @@ class AppShell extends StatelessWidget {
       );
     }
 
-    final labels = ['Reportar', 'Seguimiento', casesLabel, 'Cuenta'];
+    final mobileCasesLabel = user?.role.canRescue == true ? 'Rescate' : 'Casos';
+    final labels = ['Reportar', 'Seguir', mobileCasesLabel, 'Cuenta'];
     return Scaffold(
       // El contenido pasa por detrás de la barra para que el vidrio lo desenfoque;
       // cada pantalla suma ese alto con `pageScrollPadding`.
@@ -111,7 +112,7 @@ class _FloatingNavBar extends StatelessWidget {
                 children: [
                   for (var i = 0; i < AppShell._destinations.length; i++)
                     Expanded(
-                      flex: i == currentIndex ? 5 : 3,
+                      flex: i == currentIndex ? 6 : 2,
                       child: _NavItem(
                         destination: AppShell._destinations[i],
                         label: labels[i],
@@ -165,33 +166,48 @@ class _NavItem extends StatelessWidget {
             child: InkWell(
               borderRadius: BorderRadius.circular(28),
               onTap: onTap,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    selected ? destination.selectedIcon : destination.icon,
-                    size: 22,
-                    color: selected
-                        ? AppColors.ink
-                        : Colors.white.withValues(alpha: 0.72),
-                  ),
-                  if (selected)
-                    Flexible(
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 7),
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.ink,
-                          ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AnimatedScale(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutBack,
+                        scale: selected ? 1.06 : 0.95,
+                        child: Icon(
+                          selected ? destination.selectedIcon : destination.icon,
+                          size: 22,
+                          color: selected
+                              ? AppColors.ink
+                              : Colors.white.withValues(alpha: 0.72),
                         ),
                       ),
-                    ),
-                ],
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        child: selected
+                            ? Padding(
+                                key: ValueKey('label-$label'),
+                                padding: const EdgeInsets.only(left: 7),
+                                child: Text(
+                                  label,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                              )
+                            : const SizedBox.shrink(key: ValueKey('empty')),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
