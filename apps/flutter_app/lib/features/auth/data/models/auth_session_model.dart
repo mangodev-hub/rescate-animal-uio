@@ -27,7 +27,9 @@ class AppUserModel {
 
 /// Respuesta `{ message, user }` de `/auth/me` y `/auth/profile`.
 class ProfileModel {
-  static ({AppUser user, String? message}) fromJson(Map<String, dynamic> json) => (
+  static ({AppUser user, String? message}) fromJson(
+    Map<String, dynamic> json,
+  ) => (
     user: AppUserModel.fromJson(json['user'] as Map<String, dynamic>),
     message: json['message'] as String?,
   );

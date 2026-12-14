@@ -6,7 +6,9 @@ abstract final class OperationalMetricsModel {
     final zones = ((raw['topZones'] as List?) ?? const [])
         .map(
           (z) => ZoneIncidence(
-            sector: (z as Map<String, dynamic>)['sector'] as String? ?? 'Sin sector',
+            sector:
+                (z as Map<String, dynamic>)['sector'] as String? ??
+                'Sin sector',
             count: (z['count'] as num?)?.toInt() ?? 0,
           ),
         )

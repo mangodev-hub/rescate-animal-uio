@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/brand_widgets.dart';
 import '../../../../core/widgets/map_widgets.dart';
@@ -205,12 +206,12 @@ class _LocationMapPageState extends State<LocationMapPage> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: GlassSurface(
+                      child: FloatingSurface(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 12,
                         ),
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(8),
                         child: Row(
                           children: [
                             const Icon(
@@ -223,7 +224,7 @@ class _LocationMapPageState extends State<LocationMapPage> {
                               child: Text(
                                 'Toca el mapa o mueve el pin',
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.geist(
+                                style: GoogleFonts.atkinsonHyperlegibleNext(
                                   fontWeight: FontWeight.w600,
                                   fontSize: 14,
                                 ),
@@ -258,19 +259,17 @@ class _LocationMapPageState extends State<LocationMapPage> {
                       onTap: _useMyLocation,
                     ),
                     const SizedBox(height: 12),
-                    GlassSurface(
+                    FloatingSurface(
                       padding: const EdgeInsets.all(18),
-                      borderRadius: BorderRadius.circular(28),
-                      blur: 22,
+                      borderRadius: BorderRadius.circular(AppTheme.cardRadius),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                            'SECTOR APROXIMADO',
-                            style: GoogleFonts.geist(
-                              fontSize: 11.5,
-                              letterSpacing: 0.8,
-                              fontWeight: FontWeight.w700,
+                            'Sector aproximado',
+                            style: GoogleFonts.atkinsonHyperlegibleNext(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.muted,
                             ),
                           ),
@@ -306,13 +305,13 @@ class _LocationMapPageState extends State<LocationMapPage> {
                           const SizedBox(height: 2),
                           Text(
                             formatCoords(_point.latitude, _point.longitude),
-                            style: GoogleFonts.jetBrainsMono(
+                            style: GoogleFonts.overpassMono(
                               fontSize: 12,
                               color: AppColors.muted,
                             ),
                           ),
                           const SizedBox(height: 14),
-                          GradientButton(
+                          PrimaryButton(
                             label: 'Confirmar ubicación',
                             icon: Icons.check_rounded,
                             onPressed: _resolving || _dragging
@@ -353,9 +352,8 @@ class _RoundButton extends StatelessWidget {
     // Botón circular de vidrio sobre el mapa.
     return Tooltip(
       message: tooltip,
-      child: GlassSurface(
+      child: FloatingSurface(
         borderRadius: BorderRadius.circular(50),
-        blur: 12,
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(

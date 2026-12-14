@@ -69,9 +69,10 @@ class _DoneStepState extends State<DoneStep> {
         const SizedBox(height: 8),
         Center(
           child: PopIn(
-            child: PulseHalo(
-              color: AppColors.leaf,
-              size: 136,
+            child: Container(
+              width: 136,
+              height: 136,
+              alignment: Alignment.center,
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -112,7 +113,7 @@ class _DoneStepState extends State<DoneStep> {
               ? widget.created.message
               : 'Los rescatistas cercanos ya pueden ver tu reporte.',
           textAlign: TextAlign.center,
-          style: GoogleFonts.geist(
+          style: GoogleFonts.atkinsonHyperlegibleNext(
             color: AppColors.muted,
             fontSize: 15,
             height: 1.45,
@@ -134,11 +135,10 @@ class _DoneStepState extends State<DoneStep> {
             child: Column(
               children: [
                 Text(
-                  'TU CÓDIGO DE SEGUIMIENTO',
-                  style: GoogleFonts.geist(
-                    fontSize: 11.5,
-                    letterSpacing: 1,
-                    fontWeight: FontWeight.w700,
+                  'Tu código de seguimiento',
+                  style: GoogleFonts.atkinsonHyperlegibleNext(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.muted,
                   ),
                 ),
@@ -151,7 +151,7 @@ class _DoneStepState extends State<DoneStep> {
                   ),
                   decoration: BoxDecoration(
                     color: AppColors.forestTint,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(AppTheme.fieldRadius),
                     border: Border.all(color: AppColors.forestMist),
                   ),
                   child: FittedBox(
@@ -166,7 +166,7 @@ class _DoneStepState extends State<DoneStep> {
                 Text(
                   'Guárdalo: es la forma de seguir tu reporte sin crear una cuenta.',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.geist(
+                  style: GoogleFonts.atkinsonHyperlegibleNext(
                     color: AppColors.muted,
                     fontSize: 12.5,
                   ),
@@ -175,16 +175,18 @@ class _DoneStepState extends State<DoneStep> {
                 Row(
                   children: [
                     Expanded(
-                      child: PillButton(
+                      child: SecondaryButton(
                         label: _copied ? '¡Copiado!' : 'Copiar código',
-                        icon: _copied ? Icons.check_rounded : Icons.copy_rounded,
+                        icon: _copied
+                            ? Icons.check_rounded
+                            : Icons.copy_rounded,
                         height: 50,
                         onPressed: _copy,
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: PillButton(
+                      child: SecondaryButton(
                         label: 'WhatsApp',
                         icon: Icons.share_rounded,
                         height: 50,
@@ -213,7 +215,7 @@ class _DoneStepState extends State<DoneStep> {
                 Expanded(
                   child: Text(
                     widget.location.sector,
-                    style: GoogleFonts.geist(
+                    style: GoogleFonts.atkinsonHyperlegibleNext(
                       fontWeight: FontWeight.w600,
                       fontSize: 14.5,
                     ),
@@ -224,13 +226,13 @@ class _DoneStepState extends State<DoneStep> {
           ),
         ),
         const SizedBox(height: 22),
-        GradientButton(
+        PrimaryButton(
           label: 'Ver el estado de mi reporte',
           icon: Icons.track_changes_rounded,
           onPressed: () => context.go('/seguimiento/$_code'),
         ),
         const SizedBox(height: 12),
-        PillButton(
+        SecondaryButton(
           label: 'Hacer otro reporte',
           icon: Icons.add_a_photo_outlined,
           onPressed: widget.onNewReport,

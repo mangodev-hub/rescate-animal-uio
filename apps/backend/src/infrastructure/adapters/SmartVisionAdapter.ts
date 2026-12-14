@@ -2,6 +2,10 @@ import { AnimalDetectionPort, AnimalDetectionResult } from '../../application/po
 
 const MODEL_ID = 'Xenova/clip-vit-base-patch32';
 
+// Precisión del modelo: «fp32» (por defecto, ~750 MB de RAM) o «q8» (cuantizado,
+// ~330 MB y mismos resultados en las pruebas), para servidores con poca memoria.
+const MODEL_DTYPE = process.env.CLIP_DTYPE?.trim() || 'fp32';
+
 // Etiquetas positivas de animales
 const ANIMAL_LABELS = [
   'a dog or puppy',
@@ -33,9 +37,11 @@ let classifierPromise: Promise<any> | null = null;
 
 function getClassifier(): Promise<any> {
   if (!classifierPromise) {
-    console.log(' Cargando modelo IA local CLIP (Xenova/clip-vit-base-patch32)...');
+    console.log(` Cargando modelo IA local CLIP (${MODEL_ID}, ${MODEL_DTYPE})...`);
     classifierPromise = dynamicImport('@huggingface/transformers')
-      .then(({ pipeline }) => pipeline('zero-shot-image-classification', MODEL_ID))
+      .then(({ pipeline }) =>
+        pipeline('zero-shot-image-classification', MODEL_ID, { dtype: MODEL_DTYPE }),
+      )
       .then((classifier) => {
         console.log(' Modelo IA CLIP listo en memoria.');
         return classifier;

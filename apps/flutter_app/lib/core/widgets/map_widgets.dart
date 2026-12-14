@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
 /// Capa base de OpenStreetMap (equivalente Flutter de Leaflet + OSM).
 TileLayer osmTileLayer() => TileLayer(
@@ -78,7 +79,7 @@ class CaseMapPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(AppTheme.cardRadius),
       child: SizedBox(
         height: height,
         child: FlutterMap(

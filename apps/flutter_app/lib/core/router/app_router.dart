@@ -34,10 +34,7 @@ GoRouter buildRouter(SessionController session) => GoRouter(
   routes: [
     GoRoute(path: '/admin', builder: (_, _) => const AdminPage()),
     // RF01: enlace del correo de recuperación de contraseña.
-    GoRoute(
-      path: '/restablecer',
-      builder: (_, _) => const ResetPasswordPage(),
-    ),
+    GoRoute(path: '/restablecer', builder: (_, _) => const ResetPasswordPage()),
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => AppShell(navigationShell: shell),
       branches: [

@@ -52,10 +52,7 @@ class _TrackingPageState extends State<TrackingPage> {
     if (change != null) {
       _controller.clearChangeMessage();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(change),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text(change), behavior: SnackBarBehavior.floating),
       );
     }
     setState(() {});
@@ -128,7 +125,7 @@ class _TrackingPageState extends State<TrackingPage> {
 
   @override
   Widget build(BuildContext context) {
-    return SoftBlobBackground(
+    return PageBackground(
       child: RefreshIndicator(
         color: AppColors.leaf,
         onRefresh: () => _info == null ? Future.value() : _search(silent: true),
@@ -141,9 +138,9 @@ class _TrackingPageState extends State<TrackingPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ScreenHeader(
-                  eyebrow: 'CONSULTA PÚBLICA · SIN CUENTA',
                   title: 'Estado de mi reporte',
-                  subtitle: 'Ingresa el código que recibiste al enviar tu reporte.',
+                  subtitle:
+                      'Ingresa el código que recibiste al enviar tu reporte.',
                   trailing: HuellasMascot(
                     mood: _info != null
                         ? _mascotMoodForStatus(_info!.status)
@@ -174,7 +171,7 @@ class _TrackingPageState extends State<TrackingPage> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                GradientButton(
+                PrimaryButton(
                   label: 'Consultar estado',
                   icon: Icons.search_rounded,
                   loading: _loading,
@@ -196,7 +193,9 @@ class _TrackingPageState extends State<TrackingPage> {
                     child: _TrackingResult(
                       info: _info!,
                       onRefresh: () => _search(silent: true),
-                      refreshStatus: _AutoRefreshStatus(controller: _controller),
+                      refreshStatus: _AutoRefreshStatus(
+                        controller: _controller,
+                      ),
                     ),
                   ),
               ],
@@ -243,7 +242,7 @@ class _TrackingResult extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(24),
+                  top: Radius.circular(AppTheme.cardRadius),
                 ),
                 child: SizedBox(
                   height: 200,
@@ -259,7 +258,7 @@ class _TrackingResult extends StatelessWidget {
                       children: [
                         Text(info.trackingCode, style: AppTheme.mono(14)),
                         const Spacer(),
-                        StatusPill(
+                        StatusTag(
                           label: status.label,
                           color: status.color,
                           background: status.background,
@@ -277,20 +276,20 @@ class _TrackingResult extends StatelessWidget {
                       runSpacing: 6,
                       children: [
                         if (severity != null)
-                          StatusPill(
+                          StatusTag(
                             label: severity.label,
                             icon: severity.icon,
                             color: severity.color,
                             background: severity.background,
                           ),
-                        StatusPill(
+                        StatusTag(
                           label: 'Reportado ${timeAgo(info.createdAt)}',
                           icon: Icons.schedule_rounded,
                           color: AppColors.muted,
                           background: AppColors.sandDeep,
                         ),
                         for (final c in info.conditions)
-                          StatusPill(
+                          StatusTag(
                             label: c.label,
                             icon: c.icon,
                             color: AppColors.forestDeep,
@@ -302,7 +301,7 @@ class _TrackingResult extends StatelessWidget {
                       const SizedBox(height: 10),
                       Text(
                         '${info.linkedReportsCount + 1} personas reportaron este animal.',
-                        style: GoogleFonts.geist(
+                        style: GoogleFonts.atkinsonHyperlegibleNext(
                           color: AppColors.leaf,
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
@@ -324,7 +323,7 @@ class _TrackingResult extends StatelessWidget {
                 'Avance del rescate',
                 trailing: TextButton.icon(
                   onPressed: onRefresh,
-                  style: TextButton.styleFrom(foregroundColor: AppColors.leaf),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.anil),
                   icon: const Icon(Icons.refresh_rounded, size: 18),
                   label: const Text('Actualizar'),
                 ),
@@ -371,7 +370,7 @@ class _TrackingResult extends StatelessWidget {
                     Expanded(
                       child: Text(
                         info.sector ?? 'Quito',
-                        style: GoogleFonts.geist(
+                        style: GoogleFonts.atkinsonHyperlegibleNext(
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                         ),
@@ -445,7 +444,7 @@ class _StatusTimeline extends StatelessWidget {
                       children: [
                         Text(
                           entries[i].step.label,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: GoogleFonts.overpass(
                             fontWeight: FontWeight.w800,
                             fontSize: 15,
                             color: entries[i].reached
@@ -458,7 +457,7 @@ class _StatusTimeline extends StatelessWidget {
                           entries[i].at != null
                               ? formatDateTime(entries[i].at!)
                               : entries[i].step.description,
-                          style: GoogleFonts.geist(
+                          style: GoogleFonts.atkinsonHyperlegibleNext(
                             fontSize: 13,
                             color: entries[i].reached
                                 ? AppColors.muted
@@ -488,8 +487,7 @@ class _Dot extends StatelessWidget {
       width: 36,
       height: 36,
       decoration: BoxDecoration(
-        gradient: entry.reached ? AppColors.heroGradient : null,
-        color: entry.reached ? null : AppColors.sand,
+        color: entry.reached ? AppColors.anil : AppColors.sand,
         shape: BoxShape.circle,
         border: Border.all(
           color: entry.current ? AppColors.forestMist : Colors.transparent,
@@ -542,7 +540,7 @@ class _LastNoteCard extends StatelessWidget {
               children: [
                 Text(
                   'Última nota del rescatista',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: GoogleFonts.overpass(
                     fontWeight: FontWeight.w800,
                     fontSize: 14.5,
                     color: AppColors.terracottaDeep,
@@ -551,7 +549,7 @@ class _LastNoteCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   note?.note ?? 'Aún no hay notas. Te mostraremos aquí las novedades del rescate.',
-                  style: GoogleFonts.geist(
+                  style: GoogleFonts.atkinsonHyperlegibleNext(
                     fontSize: 14.5,
                     height: 1.4,
                     color: AppColors.ink,
@@ -561,7 +559,7 @@ class _LastNoteCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     timeAgo(note!.createdAt),
-                    style: GoogleFonts.geist(
+                    style: GoogleFonts.atkinsonHyperlegibleNext(
                       fontSize: 12,
                       color: AppColors.muted,
                     ),
@@ -603,12 +601,12 @@ class _AutoRefreshStatus extends StatelessWidget {
       _ when controller.autoRefreshActive => (
         Icons.sync_rounded,
         AppColors.leaf,
-        'Se actualiza solo cada $seconds s · última consulta $time',
+        'Se actualiza cada $seconds s. Última consulta: $time',
       ),
       _ => (
         Icons.pause_circle_outline_rounded,
         AppColors.muted,
-        'Actualización automática en pausa · última consulta $time',
+        'Actualización automática en pausa. Última consulta: $time',
       ),
     };
 
@@ -619,7 +617,10 @@ class _AutoRefreshStatus extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: GoogleFonts.geist(fontSize: 12.5, color: color),
+            style: GoogleFonts.atkinsonHyperlegibleNext(
+              fontSize: 12.5,
+              color: color,
+            ),
           ),
         ),
       ],
@@ -643,45 +644,49 @@ class _MascotStatusStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mood = _mascotMoodForStatus(status);
-    final (String headline, String caption, Color bg, Color border) =
-        switch (status) {
-          'EN_RUTA' => (
-            '¡Un rescatista va en camino!',
-            'Estamos atentos mientras llega al punto del reporte.',
-            AppColors.leafSoft,
-            AppColors.leafLine,
-          ),
-          'RESCATADO' => (
-            '¡Buena noticia! Ya fue rescatado',
-            'El animal recibió atención y está a salvo.',
-            AppColors.leafSoft,
-            AppColors.leafLine,
-          ),
-          'CERRADO' => (
-            'Caso cerrado',
-            'Gracias por reportar y cuidar a los animales de Quito.',
-            AppColors.forestTint,
-            AppColors.line,
-          ),
-          'DESCARTADO' || 'CANCELADO' => (
-            'Reporte cerrado sin rescate',
-            'Este reporte ya no se encuentra activo.',
-            AppColors.brickSoft,
-            AppColors.brickLine,
-          ),
-          _ => (
-            'Alerta publicada',
-            'Esperando a que un rescatista cercano tome el caso.',
-            AppColors.forestTint,
-            AppColors.line,
-          ),
-        };
+    final (
+      String headline,
+      String caption,
+      Color bg,
+      Color border,
+    ) = switch (status) {
+      'EN_RUTA' => (
+        '¡Un rescatista va en camino!',
+        'Estamos atentos mientras llega al punto del reporte.',
+        AppColors.leafSoft,
+        AppColors.leafLine,
+      ),
+      'RESCATADO' => (
+        '¡Buena noticia! Ya fue rescatado',
+        'El animal recibió atención y está a salvo.',
+        AppColors.leafSoft,
+        AppColors.leafLine,
+      ),
+      'CERRADO' => (
+        'Caso cerrado',
+        'Gracias por reportar y cuidar a los animales de Quito.',
+        AppColors.forestTint,
+        AppColors.line,
+      ),
+      'DESCARTADO' || 'CANCELADO' => (
+        'Reporte cerrado sin rescate',
+        'Este reporte ya no se encuentra activo.',
+        AppColors.brickSoft,
+        AppColors.brickLine,
+      ),
+      _ => (
+        'Alerta publicada',
+        'Esperando a que un rescatista cercano tome el caso.',
+        AppColors.forestTint,
+        AppColors.line,
+      ),
+    };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppTheme.fieldRadius),
         border: Border.all(color: border),
       ),
       child: Row(
@@ -694,7 +699,7 @@ class _MascotStatusStrip extends StatelessWidget {
               children: [
                 Text(
                   headline,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: GoogleFonts.overpass(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: AppColors.ink,
@@ -703,7 +708,7 @@ class _MascotStatusStrip extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   caption,
-                  style: GoogleFonts.geist(
+                  style: GoogleFonts.atkinsonHyperlegibleNext(
                     fontSize: 12.5,
                     color: AppColors.muted,
                   ),

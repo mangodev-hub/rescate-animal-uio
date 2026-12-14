@@ -47,10 +47,7 @@ class CasesRepositoryImpl implements CasesRepository {
     required String duplicateId,
     required String targetId,
   }) => guard(
-    () => _remote.mergeDuplicate(
-      duplicateId: duplicateId,
-      targetId: targetId,
-    ),
+    () => _remote.mergeDuplicate(duplicateId: duplicateId, targetId: targetId),
   );
 
   @override

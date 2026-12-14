@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/report_ui.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/brand_widgets.dart';
 import '../../../../core/widgets/huellas_mascot.dart';
@@ -42,7 +43,7 @@ Future<NoAnimalChoice?> showNoAnimalDialog(
               ),
               const SizedBox(height: 16),
               ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppTheme.fieldRadius),
                 child: Container(
                   color: AppColors.sand,
                   constraints: const BoxConstraints(maxHeight: 260),
@@ -52,21 +53,21 @@ Future<NoAnimalChoice?> showNoAnimalDialog(
               const SizedBox(height: 16),
               Text(
                 photo.warning ?? 'No detectamos un animal en la imagen. Puedes cambiar la foto por una más clara o continuar para que un rescatista la verifique.',
-                style: GoogleFonts.geist(
+                style: GoogleFonts.atkinsonHyperlegibleNext(
                   color: AppColors.muted,
                   fontSize: 14.5,
                   height: 1.45,
                 ),
               ),
               const SizedBox(height: 20),
-              GradientButton(
+              PrimaryButton(
                 label: 'Cambiar foto',
                 icon: Icons.photo_camera_rounded,
                 onPressed: () =>
                     Navigator.of(context).pop(NoAnimalChoice.changePhoto),
               ),
               const SizedBox(height: 10),
-              PillButton(
+              SecondaryButton(
                 label: 'Continuar de todos modos',
                 onPressed: () =>
                     Navigator.of(context).pop(NoAnimalChoice.continueAnyway),
@@ -125,7 +126,7 @@ class _DuplicateSheetState extends State<_DuplicateSheet> {
                 widget.candidates.length == 1
                     ? 'Alguien reportó un caso muy cerca hace poco. Si es el mismo, sumaremos tu información al caso existente.'
                     : 'Encontramos casos parecidos muy cerca. Elige el que sea el mismo animal o crea uno nuevo.',
-                style: GoogleFonts.geist(
+                style: GoogleFonts.atkinsonHyperlegibleNext(
                   color: AppColors.muted,
                   fontSize: 14.5,
                   height: 1.4,
@@ -142,13 +143,13 @@ class _DuplicateSheetState extends State<_DuplicateSheet> {
                 const SizedBox(height: 10),
               ],
               const SizedBox(height: 8),
-              GradientButton(
+              PrimaryButton(
                 label: 'Sí, es el mismo',
                 icon: Icons.link_rounded,
                 onPressed: () => Navigator.of(context).pop(_selectedId),
               ),
               const SizedBox(height: 10),
-              PillButton(
+              SecondaryButton(
                 label: 'No, es otro animal',
                 icon: Icons.add_circle_outline_rounded,
                 onPressed: () => Navigator.of(context).pop(''),
@@ -178,14 +179,14 @@ class _CandidateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final severity = Severity.fromApi(candidate.severity);
     return InkWell(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(AppTheme.cardRadius),
       onTap: selectable ? onTap : null,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: selected ? AppColors.forestTint : AppColors.surface,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
           border: Border.all(
             color: selected ? AppColors.leaf : AppColors.line,
             width: selected ? 1.6 : 1,
@@ -195,7 +196,7 @@ class _CandidateCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppTheme.fieldRadius),
               child: ReportPhoto(path: candidate.photoUrl, size: 92),
             ),
             const SizedBox(width: 12),
@@ -207,20 +208,20 @@ class _CandidateCard extends StatelessWidget {
                     spacing: 6,
                     runSpacing: 6,
                     children: [
-                      StatusPill(
+                      StatusTag(
                         label: formatDistance(candidate.distanceMeters),
                         icon: Icons.near_me_rounded,
                         color: AppColors.forestDeep,
                         background: AppColors.forestSoft,
                       ),
-                      StatusPill(
+                      StatusTag(
                         label: timeAgo(candidate.createdAt),
                         icon: Icons.schedule_rounded,
                         color: AppColors.terracottaDeep,
                         background: AppColors.warm,
                       ),
                       if (severity != null)
-                        StatusPill(
+                        StatusTag(
                           label: severity.label,
                           color: severity.color,
                           background: severity.background,
@@ -232,7 +233,7 @@ class _CandidateCard extends StatelessWidget {
                     candidate.description ?? 'Sin descripción',
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.geist(
+                    style: GoogleFonts.atkinsonHyperlegibleNext(
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
                     ),
@@ -241,7 +242,7 @@ class _CandidateCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       candidate.sector!,
-                      style: GoogleFonts.geist(
+                      style: GoogleFonts.atkinsonHyperlegibleNext(
                         color: AppColors.muted,
                         fontSize: 12.5,
                       ),
@@ -250,8 +251,10 @@ class _CandidateCard extends StatelessWidget {
                   if (candidate.linkedReportsCount > 0) ...[
                     const SizedBox(height: 4),
                     Text(
-                      '+${candidate.linkedReportsCount} persona(s) ya lo reportaron',
-                      style: GoogleFonts.geist(
+                      candidate.linkedReportsCount == 1
+                          ? 'Otra persona ya lo reportó'
+                          : '${candidate.linkedReportsCount} personas más ya lo reportaron',
+                      style: GoogleFonts.atkinsonHyperlegibleNext(
                         color: AppColors.leaf,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,

@@ -36,7 +36,7 @@ class ReportPage extends StatelessWidget {
 
     final maxWidth = controller.step == ReportStep.photo ? 1080.0 : 600.0;
 
-    return SoftBlobBackground(
+    return PageBackground(
       child: SingleChildScrollView(
         key: ValueKey(controller.step),
         padding: pageScrollPadding(context),

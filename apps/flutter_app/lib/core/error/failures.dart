@@ -68,7 +68,10 @@ Failure mapExceptionToFailure(Object error) => switch (error) {
   NetworkException(:final message) => NetworkFailure(message),
   DeviceLocationException(:final message) => LocationFailure(message),
   CacheException(:final message) => CacheFailure(message),
-  AuthServiceException(kind: AuthErrorKind.invalidCredentials, :final message) =>
+  AuthServiceException(
+    kind: AuthErrorKind.invalidCredentials,
+    :final message,
+  ) =>
     UnauthorizedFailure(message),
   AuthServiceException(kind: AuthErrorKind.emailNotConfirmed, :final message) =>
     EmailNotConfirmedFailure(message),

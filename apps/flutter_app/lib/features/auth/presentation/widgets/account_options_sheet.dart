@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/domain/validators.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/brand_widgets.dart';
 import '../../../../core/widgets/motion_widgets.dart';
 import '../../domain/entities/app_user.dart';
@@ -158,7 +159,9 @@ class _AccountOptionsSheetState extends State<_AccountOptionsSheet> {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTheme.cardRadius),
+        ),
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, 10, 20, 22 + bottomInset),
@@ -192,7 +195,7 @@ class _AccountOptionsSheetState extends State<_AccountOptionsSheet> {
                       backgroundColor: const Color(0xFFDDE9D3),
                       child: Text(
                         widget.user.initials,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: GoogleFonts.overpass(
                           color: AppColors.forestDeep,
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
@@ -206,7 +209,7 @@ class _AccountOptionsSheetState extends State<_AccountOptionsSheet> {
                       children: [
                         Text(
                           _title,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: GoogleFonts.overpass(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                             color: AppColors.ink,
@@ -216,7 +219,7 @@ class _AccountOptionsSheetState extends State<_AccountOptionsSheet> {
                           SelectableText(
                             widget.user.email,
                             maxLines: 1,
-                            style: GoogleFonts.geist(
+                            style: GoogleFonts.atkinsonHyperlegibleNext(
                               fontSize: 13,
                               color: AppColors.muted,
                             ),
@@ -298,7 +301,7 @@ class _AccountOptionsSheetState extends State<_AccountOptionsSheet> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.field,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppTheme.fieldRadius),
               border: Border.all(color: AppColors.line),
             ),
             child: Column(
@@ -306,7 +309,7 @@ class _AccountOptionsSheetState extends State<_AccountOptionsSheet> {
               children: [
                 Text(
                   'Correo actual',
-                  style: GoogleFonts.geist(
+                  style: GoogleFonts.atkinsonHyperlegibleNext(
                     fontSize: 12,
                     color: AppColors.muted,
                   ),
@@ -314,7 +317,7 @@ class _AccountOptionsSheetState extends State<_AccountOptionsSheet> {
                 const SizedBox(height: 2),
                 SelectableText(
                   widget.user.email,
-                  style: GoogleFonts.geist(
+                  style: GoogleFonts.atkinsonHyperlegibleNext(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppColors.ink,
@@ -348,11 +351,10 @@ class _AccountOptionsSheetState extends State<_AccountOptionsSheet> {
           const SizedBox(height: 12),
           const NoticeBanner(
             type: NoticeType.info,
-            message:
-                'Por seguridad, enviaremos un enlace al nuevo correo. El cambio se aplicará cuando lo confirmes.',
+            message: 'Por seguridad, enviaremos un enlace al nuevo correo. El cambio se aplicará cuando lo confirmes.',
           ),
           const SizedBox(height: 16),
-          GradientButton(
+          PrimaryButton(
             label: 'Enviar enlace de confirmación',
             icon: Icons.mark_email_read_rounded,
             loading: busy,
@@ -418,7 +420,7 @@ class _AccountOptionsSheetState extends State<_AccountOptionsSheet> {
             },
           ),
           const SizedBox(height: 16),
-          GradientButton(
+          PrimaryButton(
             label: 'Guardar contraseña',
             icon: Icons.check_rounded,
             loading: busy,
@@ -437,8 +439,7 @@ class _AccountOptionsSheetState extends State<_AccountOptionsSheet> {
         const NoticeBanner(
           type: NoticeType.warning,
           title: 'Esta acción es permanente',
-          message:
-              'Se eliminará tu perfil y tu acceso a Huellas UIO de inmediato. Si enviaste reportes de rescate, seguirán visibles de forma anónima para no afectar casos activos.',
+          message: 'Se eliminará tu perfil y tu acceso a Huellas UIO de inmediato. Si enviaste reportes de rescate, seguirán visibles de forma anónima para no afectar casos activos.',
         ),
         const SizedBox(height: 14),
         TextField(
@@ -452,15 +453,15 @@ class _AccountOptionsSheetState extends State<_AccountOptionsSheet> {
           ),
         ),
         const SizedBox(height: 16),
-        GradientButton(
+        PrimaryButton(
           label: 'Eliminar mi cuenta definitivamente',
           icon: Icons.delete_forever_rounded,
-          gradient: AppColors.urgentGradient,
+          color: AppColors.brick,
           loading: busy,
           onPressed: (busy || !_deleteWordMatched) ? null : _submitDelete,
         ),
         const SizedBox(height: 10),
-        PillButton(
+        SecondaryButton(
           label: 'Cancelar',
           onPressed: busy ? null : () => _goTo(_SheetSection.menu),
         ),
@@ -494,14 +495,14 @@ class _OptionTile extends StatelessWidget {
     return TapBounce(
       child: Material(
         color: bg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.fieldRadius),
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppTheme.fieldRadius),
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppTheme.fieldRadius),
               border: Border.all(color: border),
             ),
             child: Row(
@@ -524,7 +525,7 @@ class _OptionTile extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: GoogleFonts.overpass(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: fg,
@@ -535,7 +536,10 @@ class _OptionTile extends StatelessWidget {
                         subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.geist(fontSize: 12.5, color: subColor),
+                        style: GoogleFonts.atkinsonHyperlegibleNext(
+                          fontSize: 12.5,
+                          color: subColor,
+                        ),
                       ),
                     ],
                   ),

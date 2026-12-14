@@ -7,6 +7,7 @@
     "test": "tsx --test \"src/**/*.test.ts\"",
     "postinstall": "prisma skills sync || exit 0",
     "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
     "seed": "tsx prisma/seed.ts"
   },
   "keywords": [],

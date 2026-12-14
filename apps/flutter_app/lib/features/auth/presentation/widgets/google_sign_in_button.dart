@@ -16,11 +16,10 @@ class GoogleSignInButton extends StatelessWidget {
       return const _UnavailableSocialButton(
         label: 'Google',
         leading: _GoogleMark(),
-        hint:
-            'Habilita Google en Supabase y agrega google a SOCIAL_PROVIDERS.',
+        hint: 'Habilita Google en Supabase y agrega google a SOCIAL_PROVIDERS.',
       );
     }
-    return PillButton(
+    return SecondaryButton(
       label: 'Google',
       leading: const _GoogleMark(),
       onPressed: onPressed,
@@ -45,11 +44,14 @@ class FacebookSignInButton extends StatelessWidget {
       return const _UnavailableSocialButton(
         label: 'Facebook',
         leading: icon,
-        hint:
-            'Habilita Facebook en Supabase y agrega facebook a SOCIAL_PROVIDERS.',
+        hint: 'Habilita Facebook en Supabase y agrega facebook a SOCIAL_PROVIDERS.',
       );
     }
-    return PillButton(label: 'Facebook', leading: icon, onPressed: onPressed);
+    return SecondaryButton(
+      label: 'Facebook',
+      leading: icon,
+      onPressed: onPressed,
+    );
   }
 }
 
@@ -59,7 +61,7 @@ class _GoogleMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     'G',
-    style: GoogleFonts.plusJakartaSans(
+    style: GoogleFonts.overpass(
       color: const Color(0xFF4285F4),
       fontSize: 19,
       fontWeight: FontWeight.w800,
@@ -81,6 +83,6 @@ class _UnavailableSocialButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: hint,
-    child: PillButton(label: label, leading: leading, onPressed: null),
+    child: SecondaryButton(label: label, leading: leading, onPressed: null),
   );
 }

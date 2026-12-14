@@ -99,28 +99,31 @@ void main() {
       expect(repo.socialCalls, 0);
     });
 
-    test('expone authError si falla restaurar sesión tras volver de OAuth', () async {
-      final repo = _FailingRestoreAuthRepository();
-      final controller = SessionController(
-        loginUser: LoginUser(repo),
-        registerUser: RegisterUser(repo),
-        socialLogin: SocialLogin(repo),
-        requestPasswordReset: RequestPasswordReset(repo),
-        resendConfirmationEmail: ResendConfirmationEmail(repo),
-        restoreSession: RestoreSession(repo),
-        logoutUser: LogoutUser(repo),
-        refreshSession: RefreshSession(repo),
-        resetPassword: ResetPassword(repo),
-        updateEmail: UpdateEmail(repo),
-        deleteAccount: DeleteAccount(repo),
-        watchAuthEvents: WatchAuthEvents(repo),
-      );
+    test(
+      'expone authError si falla restaurar sesión tras volver de OAuth',
+      () async {
+        final repo = _FailingRestoreAuthRepository();
+        final controller = SessionController(
+          loginUser: LoginUser(repo),
+          registerUser: RegisterUser(repo),
+          socialLogin: SocialLogin(repo),
+          requestPasswordReset: RequestPasswordReset(repo),
+          resendConfirmationEmail: ResendConfirmationEmail(repo),
+          restoreSession: RestoreSession(repo),
+          logoutUser: LogoutUser(repo),
+          refreshSession: RefreshSession(repo),
+          resetPassword: ResetPassword(repo),
+          updateEmail: UpdateEmail(repo),
+          deleteAccount: DeleteAccount(repo),
+          watchAuthEvents: WatchAuthEvents(repo),
+        );
 
-      await controller.restore();
+        await controller.restore();
 
-      expect(controller.isLoggedIn, isFalse);
-      expect(controller.authError, contains('No hay conexión'));
-    });
+        expect(controller.isLoggedIn, isFalse);
+        expect(controller.authError, contains('No hay conexión'));
+      },
+    );
   });
 
   group('RF01 · Verificación de correo', () {
@@ -219,43 +222,49 @@ void main() {
       expect(repo.lastUpdatedEmail, isNull);
     });
 
-    test('UpdateEmail normaliza y solicita cambio cuando el correo es nuevo', () async {
-      final repo = FakeAuthRepository();
-      final result = await UpdateEmail(repo)(
-        const UpdateEmailParams(
-          email: '  Nuevo@Quito.EC ',
-          currentEmail: 'carlos@quito.ec',
-        ),
-      );
-      expect(result.isOk, isTrue);
-      expect(repo.lastUpdatedEmail, 'nuevo@quito.ec');
-    });
+    test(
+      'UpdateEmail normaliza y solicita cambio cuando el correo es nuevo',
+      () async {
+        final repo = FakeAuthRepository();
+        final result = await UpdateEmail(repo)(
+          const UpdateEmailParams(
+            email: '  Nuevo@Quito.EC ',
+            currentEmail: 'carlos@quito.ec',
+          ),
+        );
+        expect(result.isOk, isTrue);
+        expect(repo.lastUpdatedEmail, 'nuevo@quito.ec');
+      },
+    );
 
-    test('DeleteAccount llama al repositorio y limpia la sesión activa', () async {
-      final repo = _ActiveSessionAuthRepository();
-      final controller = SessionController(
-        loginUser: LoginUser(repo),
-        registerUser: RegisterUser(repo),
-        socialLogin: SocialLogin(repo),
-        requestPasswordReset: RequestPasswordReset(repo),
-        resendConfirmationEmail: ResendConfirmationEmail(repo),
-        restoreSession: RestoreSession(repo),
-        logoutUser: LogoutUser(repo),
-        refreshSession: RefreshSession(repo),
-        resetPassword: ResetPassword(repo),
-        updateEmail: UpdateEmail(repo),
-        deleteAccount: DeleteAccount(repo),
-        watchAuthEvents: WatchAuthEvents(repo),
-      );
+    test(
+      'DeleteAccount llama al repositorio y limpia la sesión activa',
+      () async {
+        final repo = _ActiveSessionAuthRepository();
+        final controller = SessionController(
+          loginUser: LoginUser(repo),
+          registerUser: RegisterUser(repo),
+          socialLogin: SocialLogin(repo),
+          requestPasswordReset: RequestPasswordReset(repo),
+          resendConfirmationEmail: ResendConfirmationEmail(repo),
+          restoreSession: RestoreSession(repo),
+          logoutUser: LogoutUser(repo),
+          refreshSession: RefreshSession(repo),
+          resetPassword: ResetPassword(repo),
+          updateEmail: UpdateEmail(repo),
+          deleteAccount: DeleteAccount(repo),
+          watchAuthEvents: WatchAuthEvents(repo),
+        );
 
-      await controller.restore();
-      expect(controller.isLoggedIn, isTrue);
+        await controller.restore();
+        expect(controller.isLoggedIn, isTrue);
 
-      final deleted = await controller.deleteAccount();
-      expect(deleted.isOk, isTrue);
-      expect(repo.deleteAccountCalls, 1);
-      expect(controller.isLoggedIn, isFalse);
-    });
+        final deleted = await controller.deleteAccount();
+        expect(deleted.isOk, isTrue);
+        expect(repo.deleteAccountCalls, 1);
+        expect(controller.isLoggedIn, isFalse);
+      },
+    );
   });
 
   group('Errores de datos → fallos de dominio', () {
@@ -429,9 +438,8 @@ void main() {
 
 class _FailingRestoreAuthRepository extends FakeAuthRepository {
   @override
-  Future<Result<AuthSession?>> restoreSession() async => const Err(
-    NetworkFailure('No hay conexión con el servidor.'),
-  );
+  Future<Result<AuthSession?>> restoreSession() async =>
+      const Err(NetworkFailure('No hay conexión con el servidor.'));
 }
 
 class _ActiveSessionAuthRepository extends FakeAuthRepository {

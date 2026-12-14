@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
 /// Estados expresivos de «Chasqui», la mascota vectorial de Huellas UIO.
 ///
@@ -228,13 +229,14 @@ class _MascotPose {
     };
   }
 
-  static _MascotPose lerp(_MascotPose a, _MascotPose b, double t) => _MascotPose(
-    headTilt: lerpDouble(a.headTilt, b.headTilt, t)!,
-    leftPawRaise: lerpDouble(a.leftPawRaise, b.leftPawRaise, t)!,
-    rightPawRaise: lerpDouble(a.rightPawRaise, b.rightPawRaise, t)!,
-    earDroop: lerpDouble(a.earDroop, b.earDroop, t)!,
-    lookOffset: lerpDouble(a.lookOffset, b.lookOffset, t)!,
-  );
+  static _MascotPose lerp(_MascotPose a, _MascotPose b, double t) =>
+      _MascotPose(
+        headTilt: lerpDouble(a.headTilt, b.headTilt, t)!,
+        leftPawRaise: lerpDouble(a.leftPawRaise, b.leftPawRaise, t)!,
+        rightPawRaise: lerpDouble(a.rightPawRaise, b.rightPawRaise, t)!,
+        earDroop: lerpDouble(a.earDroop, b.earDroop, t)!,
+        lookOffset: lerpDouble(a.lookOffset, b.lookOffset, t)!,
+      );
 }
 
 class _MascotPainter extends CustomPainter {
@@ -267,14 +269,16 @@ class _MascotPainter extends CustomPainter {
     final phase = ambient * math.pi * 2;
     final breath = math.sin(phase);
     final bobY = switch (mood) {
-      MascotMood.happy || MascotMood.rescued => -math.sin(phase * 2).abs() * 3.8,
+      MascotMood.happy ||
+      MascotMood.rescued => -math.sin(phase * 2).abs() * 3.8,
       MascotMood.onRoute => -math.sin(phase * 3).abs() * 4.2,
       MascotMood.sleeping => breath * 0.9,
       _ => breath * 1.4,
     };
 
     // Parpadeo breve natural cerca del final del ciclo.
-    final blink = (mood == MascotMood.sleeping ||
+    final blink =
+        (mood == MascotMood.sleeping ||
             mood == MascotMood.happy ||
             mood == MascotMood.rescued)
         ? 0.0
@@ -291,7 +295,8 @@ class _MascotPainter extends CustomPainter {
     if (showBackdrop) {
       canvas.save();
       canvas.clipPath(
-        Path()..addOval(Rect.fromCircle(center: const Offset(60, 60), radius: 55)),
+        Path()
+          ..addOval(Rect.fromCircle(center: const Offset(60, 60), radius: 55)),
       );
     }
 
@@ -326,10 +331,9 @@ class _MascotPainter extends CustomPainter {
 
   void _drawBackdrop(Canvas canvas) {
     final (Color bg, Color border) = switch (mood) {
-      MascotMood.happy || MascotMood.rescued || MascotMood.onRoute => (
-        AppColors.leafSoft,
-        AppColors.leafLine,
-      ),
+      MascotMood.happy ||
+      MascotMood.rescued ||
+      MascotMood.onRoute => (AppColors.leafSoft, AppColors.leafLine),
       MascotMood.curious => (AppColors.warm, AppColors.warmLine),
       MascotMood.sad => (AppColors.brickSoft, AppColors.brickLine),
       _ => (AppColors.forestSoft, AppColors.line),
@@ -388,7 +392,7 @@ class _MascotPainter extends CustomPainter {
     // Torso redondeado
     final bodyRect = RRect.fromRectAndRadius(
       const Rect.fromLTWH(34, 76, 52, 42),
-      const Radius.circular(26),
+      const Radius.circular(AppTheme.cardRadius),
     );
     canvas.drawRRect(bodyRect, Paint()..color = _furMain);
 
@@ -617,10 +621,7 @@ class _MascotPainter extends CustomPainter {
   }
 
   void _drawPaws(Canvas canvas, double bobY) {
-    void drawSinglePaw({
-      required bool isLeft,
-      required double raise,
-    }) {
+    void drawSinglePaw({required bool isLeft, required double raise}) {
       final baseX = isLeft ? 43.0 : 77.0;
       const baseY = 104.0;
       final targetX = isLeft ? 48.0 : 72.0;
@@ -656,8 +657,16 @@ class _MascotPainter extends CustomPainter {
         ..color = _furDark.withValues(alpha: 0.55)
         ..strokeWidth = 1.3
         ..strokeCap = StrokeCap.round;
-      canvas.drawLine(const Offset(-3.2, -3.5), const Offset(-3.2, 0.5), toePaint);
-      canvas.drawLine(const Offset(3.2, -3.5), const Offset(3.2, 0.5), toePaint);
+      canvas.drawLine(
+        const Offset(-3.2, -3.5),
+        const Offset(-3.2, 0.5),
+        toePaint,
+      );
+      canvas.drawLine(
+        const Offset(3.2, -3.5),
+        const Offset(3.2, 0.5),
+        toePaint,
+      );
 
       canvas.restore();
     }
@@ -676,12 +685,7 @@ class _MascotPainter extends CustomPainter {
         AppColors.leaf,
       );
       if (mood == MascotMood.rescued) {
-        _drawSparkle(
-          canvas,
-          Offset(24, 28 - floatY * 0.7),
-          5.5,
-          _tagGold,
-        );
+        _drawSparkle(canvas, Offset(24, 28 - floatY * 0.7), 5.5, _tagGold);
       }
       return;
     }

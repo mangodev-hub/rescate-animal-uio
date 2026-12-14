@@ -34,7 +34,10 @@ class CasesRemoteDataSource {
   }
 
   Future<String> assignCase(String id) async {
-    final data = await _api.patch('/api/v1/rescuer/reports/$id/assign', const {});
+    final data = await _api.patch(
+      '/api/v1/rescuer/reports/$id/assign',
+      const {},
+    );
     return (data['message'] as String?) ?? 'Caso asignado.';
   }
 

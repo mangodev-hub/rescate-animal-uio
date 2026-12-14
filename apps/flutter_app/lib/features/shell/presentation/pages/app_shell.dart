@@ -1,39 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/brand_widgets.dart';
 import '../../../auth/presentation/controllers/session_controller.dart';
 
 class _Destination {
-  const _Destination(this.label, this.icon, this.selectedIcon);
-  final String label;
+  const _Destination(this.icon, this.selectedIcon);
   final IconData icon;
   final IconData selectedIcon;
 }
 
-/// Navegación principal: barra flotante de vidrio oscuro en móvil y
-/// encabezado de vidrio claro en escritorio.
+/// Navegación principal: barra inferior fija con etiquetas en móvil y
+/// pestañas de texto en el encabezado en escritorio.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   static const _destinations = [
-    _Destination(
-      'Reportar',
-      Icons.add_a_photo_outlined,
-      Icons.add_a_photo_rounded,
-    ),
-    _Destination(
-      'Seguimiento',
-      Icons.track_changes_outlined,
-      Icons.track_changes_rounded,
-    ),
-    _Destination('Casos', Icons.pets_outlined, Icons.pets_rounded),
-    _Destination('Cuenta', Icons.person_outline_rounded, Icons.person_rounded),
+    _Destination(Icons.add_a_photo_outlined, Icons.add_a_photo_rounded),
+    _Destination(Icons.track_changes_outlined, Icons.track_changes_rounded),
+    _Destination(Icons.pets_outlined, Icons.pets_rounded),
+    _Destination(Icons.person_outline_rounded, Icons.person_rounded),
   ];
 
   void _go(int index) => navigationShell.goBranch(
@@ -45,9 +36,7 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 900;
     final user = context.watch<SessionController>().user;
-    final casesLabel = user?.role.canRescue == true
-        ? 'Panel de rescate'
-        : 'Mis casos';
+    final canRescue = user?.role.canRescue == true;
 
     if (isWide) {
       return Scaffold(
@@ -56,8 +45,12 @@ class AppShell extends StatelessWidget {
             _DesktopHeader(
               currentIndex: navigationShell.currentIndex,
               onSelect: _go,
-              accountLabel: user == null ? 'Ingresar' : user.firstName,
-              casesLabel: casesLabel,
+              labels: [
+                'Reportar',
+                'Seguimiento',
+                canRescue ? 'Panel de rescate' : 'Mis casos',
+                user == null ? 'Ingresar' : user.firstName,
+              ],
             ),
             Expanded(child: navigationShell),
           ],
@@ -65,24 +58,26 @@ class AppShell extends StatelessWidget {
       );
     }
 
-    final mobileCasesLabel = user?.role.canRescue == true ? 'Rescate' : 'Casos';
-    final labels = ['Reportar', 'Seguir', mobileCasesLabel, 'Cuenta'];
     return Scaffold(
-      // El contenido pasa por detrás de la barra para que el vidrio lo desenfoque;
-      // cada pantalla suma ese alto con `pageScrollPadding`.
-      extendBody: true,
       body: SafeArea(bottom: false, child: navigationShell),
-      bottomNavigationBar: _FloatingNavBar(
+      bottomNavigationBar: _BottomBar(
         currentIndex: navigationShell.currentIndex,
-        labels: labels,
+        labels: [
+          'Reportar',
+          'Seguimiento',
+          canRescue ? 'Rescate' : 'Casos',
+          user == null ? 'Ingresar' : 'Cuenta',
+        ],
         onSelect: _go,
       ),
     );
   }
 }
 
-class _FloatingNavBar extends StatelessWidget {
-  const _FloatingNavBar({
+/// Barra inferior fija. Cada destino muestra icono y nombre; el elegido se
+/// marca en añil con una línea superior.
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({
     required this.currentIndex,
     required this.labels,
     required this.onSelect,
@@ -94,34 +89,30 @@ class _FloatingNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + bottomInset),
-      child: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: GlassSurface(
-            dark: true,
-            borderRadius: BorderRadius.circular(34),
-            padding: const EdgeInsets.all(7),
-            child: Semantics(
-              container: true,
-              label: 'Navegación principal',
-              child: Row(
-                children: [
-                  for (var i = 0; i < AppShell._destinations.length; i++)
-                    Expanded(
-                      flex: i == currentIndex ? 6 : 2,
-                      child: _NavItem(
-                        destination: AppShell._destinations[i],
-                        label: labels[i],
-                        selected: i == currentIndex,
-                        onTap: () => onSelect(i),
-                      ),
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Semantics(
+          container: true,
+          label: 'Navegación principal',
+          child: SizedBox(
+            height: 64,
+            child: Row(
+              children: [
+                for (var i = 0; i < AppShell._destinations.length; i++)
+                  Expanded(
+                    child: _BottomItem(
+                      destination: AppShell._destinations[i],
+                      label: labels[i],
+                      selected: i == currentIndex,
+                      onTap: () => onSelect(i),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -130,8 +121,8 @@ class _FloatingNavBar extends StatelessWidget {
   }
 }
 
-class _NavItem extends StatelessWidget {
-  const _NavItem({
+class _BottomItem extends StatelessWidget {
+  const _BottomItem({
     required this.destination,
     required this.label,
     required this.selected,
@@ -145,72 +136,55 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = selected ? AppColors.anil : AppColors.muted;
     return Semantics(
       button: true,
       selected: selected,
       label: label,
       excludeSemantics: true,
-      child: Tooltip(
-        message: label,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
-          height: 52,
-          margin: const EdgeInsets.symmetric(horizontal: 2),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(28),
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(28),
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AnimatedScale(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutBack,
-                        scale: selected ? 1.06 : 0.95,
-                        child: Icon(
-                          selected ? destination.selectedIcon : destination.icon,
-                          size: 22,
-                          color: selected
-                              ? AppColors.ink
-                              : Colors.white.withValues(alpha: 0.72),
-                        ),
-                      ),
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
-                        child: selected
-                            ? Padding(
-                                key: ValueKey('label-$label'),
-                                padding: const EdgeInsets.only(left: 7),
-                                child: Text(
-                                  label,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.ink,
-                                  ),
-                                ),
-                              )
-                            : const SizedBox.shrink(key: ValueKey('empty')),
-                      ),
-                    ],
+      child: InkWell(
+        onTap: onTap,
+        child: Stack(
+          children: [
+            Positioned(
+              top: 0,
+              left: 18,
+              right: 18,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                height: 3,
+                decoration: BoxDecoration(
+                  color: selected ? AppColors.anil : Colors.transparent,
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(3),
                   ),
                 ),
               ),
             ),
-          ),
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    selected ? destination.selectedIcon : destination.icon,
+                    size: 24,
+                    color: color,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.body(
+                      size: 12.5,
+                      weight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: color,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -221,35 +195,29 @@ class _DesktopHeader extends StatelessWidget {
   const _DesktopHeader({
     required this.currentIndex,
     required this.onSelect,
-    required this.accountLabel,
-    required this.casesLabel,
+    required this.labels,
   });
 
   final int currentIndex;
   final ValueChanged<int> onSelect;
-  final String accountLabel;
-  final String casesLabel;
+  final List<String> labels;
 
   @override
   Widget build(BuildContext context) {
-    final labels = ['Reportar', 'Seguimiento', casesLabel, accountLabel];
-    return GlassSurface(
-      borderRadius: BorderRadius.zero,
-      shadow: false,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.line)),
-        ),
-        child: SafeArea(
-          bottom: false,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1120),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
-                ),
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.line)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1120),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: SizedBox(
+                height: 68,
                 child: Row(
                   children: [
                     Semantics(
@@ -257,63 +225,26 @@ class _DesktopHeader extends StatelessWidget {
                       label: 'Huellas UIO, ir a Reportar',
                       excludeSemantics: true,
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(
+                          AppTheme.buttonRadius,
+                        ),
                         onTap: () => onSelect(0),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                gradient: AppColors.heroGradient,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: const Icon(
-                                Icons.pets_rounded,
-                                color: Colors.white,
-                                size: 22,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const BrandWordmark(size: 18),
-                                Text(
-                                  'Rescate y reporte animal en Quito',
-                                  style: GoogleFonts.geist(
-                                    fontSize: 11.5,
-                                    color: AppColors.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: BrandWordmark(size: 21),
                         ),
                       ),
                     ),
                     const Spacer(),
-                    GlassSurface(
-                      borderRadius: BorderRadius.circular(999),
-                      padding: const EdgeInsets.all(5),
-                      shadow: false,
-                      child: Row(
-                        children: [
-                          for (var i = 0;
-                              i < AppShell._destinations.length;
-                              i++)
-                            _HeaderButton(
-                              label: labels[i],
-                              icon: currentIndex == i
-                                  ? AppShell._destinations[i].selectedIcon
-                                  : AppShell._destinations[i].icon,
-                              selected: currentIndex == i,
-                              onTap: () => onSelect(i),
-                            ),
-                        ],
+                    for (var i = 0; i < AppShell._destinations.length; i++)
+                      _HeaderTab(
+                        label: labels[i],
+                        icon: currentIndex == i
+                            ? AppShell._destinations[i].selectedIcon
+                            : AppShell._destinations[i].icon,
+                        selected: currentIndex == i,
+                        onTap: () => onSelect(i),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -325,8 +256,9 @@ class _DesktopHeader extends StatelessWidget {
   }
 }
 
-class _HeaderButton extends StatelessWidget {
-  const _HeaderButton({
+/// Pestaña del encabezado: texto con icono; la activa va en añil y subrayada.
+class _HeaderTab extends StatelessWidget {
+  const _HeaderTab({
     required this.label,
     required this.icon,
     required this.selected,
@@ -340,41 +272,35 @@ class _HeaderButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = selected ? AppColors.anil : AppColors.ink;
     return Semantics(
       button: true,
       selected: selected,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        decoration: BoxDecoration(
-          gradient: selected ? AppColors.brandGradient : null,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(999),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(
-                children: [
-                  Icon(
-                    icon,
-                    size: 18,
-                    color: selected ? Colors.white : AppColors.ink,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: GoogleFonts.geist(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.5,
-                      color: selected ? Colors.white : AppColors.ink,
-                    ),
-                  ),
-                ],
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: selected ? AppColors.anil : Colors.transparent,
+                width: 3,
               ),
             ),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 19, color: color),
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: AppTheme.body(
+                  weight: selected ? FontWeight.w700 : FontWeight.w500,
+                  size: 15,
+                  color: color,
+                ),
+              ),
+            ],
           ),
         ),
       ),

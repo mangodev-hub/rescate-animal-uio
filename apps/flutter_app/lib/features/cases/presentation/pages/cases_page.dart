@@ -50,7 +50,7 @@ class _CasesPageState extends State<CasesPage> {
     final session = context.watch<SessionController>();
     final user = session.user;
 
-    return SoftBlobBackground(
+    return PageBackground(
       child: user == null
           ? const _LoggedOutView()
           : Column(
@@ -99,27 +99,22 @@ class _LoggedOutView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ScreenHeader(
-              eyebrow: 'CIUDADANOS Y RESCATISTAS',
               title: 'Mis casos',
-              subtitle:
-                  'Inicia sesión para ver tus reportes o, si eres rescatista verificado, gestionar alertas.',
-              trailing: const HuellasMascot(
-                mood: MascotMood.curious,
-                size: 56,
-              ),
+              subtitle: 'Inicia sesión para ver tus reportes o, si eres rescatista verificado, gestionar alertas.',
+              trailing: const HuellasMascot(mood: MascotMood.curious, size: 56),
             ),
             const SizedBox(height: 20),
             AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  GradientButton(
+                  PrimaryButton(
                     label: 'Iniciar sesión',
                     icon: Icons.login_rounded,
                     onPressed: () => context.go('/cuenta'),
                   ),
                   const SizedBox(height: 12),
-                  PillButton(
+                  SecondaryButton(
                     label: 'Tengo un código de seguimiento',
                     icon: Icons.qr_code_2_rounded,
                     onPressed: () => context.go('/seguimiento'),
@@ -190,7 +185,7 @@ class _CaseListState extends State<_CaseList> {
       builder: (context) => AlertDialog(
         title: const Text('¿Descartar reporte?'),
         content: const Text(
-          'Se marcará como DESCARTADO con el motivo «no es un animal».',
+          'Se marcará como descartado con el motivo «no es un animal».',
         ),
         actions: [
           TextButton(
@@ -315,7 +310,7 @@ class _CaseListState extends State<_CaseList> {
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: GoogleFonts.geist(
+                  style: GoogleFonts.atkinsonHyperlegibleNext(
                     color: AppColors.muted,
                     fontSize: 14.5,
                   ),
@@ -452,11 +447,11 @@ class _DuplicatePairCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final simPct = pair.textSimilarity == null
-        ? 'Sin texto comparable'
-        : 'Similitud ${(pair.textSimilarity! * 100).round()}%';
+        ? 'Sin descripciones para comparar'
+        : 'Descripciones ${(pair.textSimilarity! * 100).round()} % parecidas';
     final timeLabel = pair.timeDiffMinutes < 60
-        ? 'Dif. ${pair.timeDiffMinutes} min'
-        : 'Dif. ${(pair.timeDiffMinutes / 60).toStringAsFixed(1)} h';
+        ? 'Con ${pair.timeDiffMinutes} min de diferencia'
+        : 'Con ${(pair.timeDiffMinutes / 60).toStringAsFixed(1)} h de diferencia';
 
     return AppCard(
       padding: const EdgeInsets.all(16),
@@ -467,19 +462,19 @@ class _DuplicatePairCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 6,
             children: [
-              StatusPill(
-                label: 'A ${pair.distanceMeters} m',
+              StatusTag(
+                label: 'A ${pair.distanceMeters} m uno del otro',
                 icon: Icons.near_me_rounded,
                 color: AppColors.leaf,
                 background: AppColors.leafSoft,
               ),
-              StatusPill(
+              StatusTag(
                 label: timeLabel,
                 icon: Icons.schedule_rounded,
                 color: AppColors.terracottaDeep,
                 background: AppColors.warm,
               ),
-              StatusPill(
+              StatusTag(
                 label: simPct,
                 icon: Icons.text_fields_rounded,
                 color: AppColors.forestDeep,
@@ -491,8 +486,14 @@ class _DuplicatePairCard extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               final sideBySide = constraints.maxWidth >= 560;
-              final first = _PairItem(title: 'Caso principal sugerido', item: pair.reportA);
-              final second = _PairItem(title: 'Posible duplicado', item: pair.reportB);
+              final first = _PairItem(
+                title: 'Caso principal sugerido',
+                item: pair.reportA,
+              );
+              final second = _PairItem(
+                title: 'Posible duplicado',
+                item: pair.reportB,
+              );
               if (sideBySide) {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -513,7 +514,7 @@ class _DuplicatePairCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: GradientButton(
+                child: PrimaryButton(
                   label: 'Unir reportes',
                   icon: Icons.merge_type_rounded,
                   height: 46,
@@ -522,7 +523,7 @@ class _DuplicatePairCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: PillButton(
+                child: SecondaryButton(
                   label: 'Son distintos',
                   icon: Icons.call_split_rounded,
                   height: 46,
@@ -547,13 +548,13 @@ class _PairItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final severity = item.severity;
     return InkWell(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(AppTheme.fieldRadius),
       onTap: () => context.go('/seguimiento/${item.trackingCode}'),
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: AppColors.field,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppTheme.fieldRadius),
           border: Border.all(color: AppColors.line),
         ),
         child: Row(
@@ -568,8 +569,8 @@ class _PairItem extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '$title · ${item.trackingCode}',
-                    style: GoogleFonts.geist(
+                    '$title: ${item.trackingCode}',
+                    style: GoogleFonts.atkinsonHyperlegibleNext(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: AppColors.muted,
@@ -580,18 +581,18 @@ class _PairItem extends StatelessWidget {
                     item.description ?? 'Reporte rápido',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: GoogleFonts.overpass(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${item.sector ?? 'Quito'} · ${timeAgo(item.createdAt)}'
-                    '${severity != null ? ' · ${severity.label}' : ''}',
+                    '${item.sector ?? 'Quito'}, ${timeAgo(item.createdAt)}'
+                    '${severity != null ? '. ${severity.label}' : ''}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.geist(
+                    style: GoogleFonts.atkinsonHyperlegibleNext(
                       fontSize: 12,
                       color: AppColors.muted,
                     ),
@@ -634,274 +635,276 @@ class _CaseCard extends StatelessWidget {
         ? '${report.distanceMeters} m'
         : '${(report.distanceMeters! / 1000).toStringAsFixed(1)} km';
 
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => context.go('/seguimiento/${report.trackingCode}'),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Stack(
+    // Franja de triaje: la gravedad se lee de un vistazo al recorrer la lista.
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(AppTheme.fieldRadius),
+          onTap: () => context.go('/seguimiento/${report.trackingCode}'),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppTheme.fieldRadius),
+                child: ReportPhoto(path: report.photoUrl, size: 96),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: ReportPhoto(path: report.photoUrl, size: 96),
-                    ),
-                    if (severity == Severity.urgente)
-                      Positioned(
-                        left: 6,
-                        top: 6,
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: const BoxDecoration(
-                            color: AppColors.brick,
-                            shape: BoxShape.circle,
+                    Row(
+                      children: [
+                        if (rank != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.ink,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              '#$rank',
+                              style: GoogleFonts.overpass(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ),
-                          child: const Icon(
-                            Icons.priority_high_rounded,
-                            color: Colors.white,
-                            size: 14,
+                          const SizedBox(width: 6),
+                        ],
+                        Expanded(
+                          child: Text(
+                            report.trackingCode,
+                            style: AppTheme.mono(12.5),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        StatusTag(
+                          label: status.label,
+                          color: status.color,
+                          background: status.background,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      report.description ?? 'Reporte rápido',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.overpass(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
                       ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        if (severity != null)
+                          StatusTag(
+                            label: severity.label,
+                            icon: severity.icon,
+                            color: severity.color,
+                            background: severity.background,
+                          ),
+                        if (rescuerPanel && report.priorityScore != null)
+                          StatusTag(
+                            label:
+                                'Prioridad ${report.priorityScore!.toStringAsFixed(0)} pts',
+                            icon: Icons.bolt_rounded,
+                            color: AppColors.ink,
+                            background: AppColors.sand,
+                          ),
+                        if (distanceLabel != null)
+                          StatusTag(
+                            label: 'A $distanceLabel',
+                            icon: Icons.near_me_rounded,
+                            color: AppColors.leaf,
+                            background: AppColors.leafSoft,
+                          ),
+                        for (final c in report.conditions)
+                          StatusTag(
+                            label: c.label,
+                            color: AppColors.forestDeep,
+                            background: AppColors.forestTint,
+                          ),
+                        if (rescuerPanel ||
+                            report.verificationStatus != 'VERIFICADO')
+                          StatusTag(
+                            label: verification.label,
+                            color: verification.color,
+                            background: verification.background,
+                          ),
+                      ],
+                    ),
                   ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          if (rank != null) ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.ink,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                '#$rank',
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          Expanded(
-                            child: Text(
-                              report.trackingCode,
-                              style: AppTheme.mono(12.5),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          StatusPill(
-                            label: status.label,
-                            color: status.color,
-                            background: status.background,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        report.description ?? 'Reporte rápido',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          if (severity != null)
-                            StatusPill(
-                              label: severity.label,
-                              icon: severity.icon,
-                              color: severity.color,
-                              background: severity.background,
-                            ),
-                          if (rescuerPanel && report.priorityScore != null)
-                            StatusPill(
-                              label:
-                                  'Prioridad ${report.priorityScore!.toStringAsFixed(0)} pts',
-                              icon: Icons.bolt_rounded,
-                              color: AppColors.ink,
-                              background: AppColors.sand,
-                            ),
-                          if (distanceLabel != null)
-                            StatusPill(
-                              label: 'A $distanceLabel',
-                              icon: Icons.near_me_rounded,
-                              color: AppColors.leaf,
-                              background: AppColors.leafSoft,
-                            ),
-                          for (final c in report.conditions)
-                            StatusPill(
-                              label: c.label,
-                              color: AppColors.forestDeep,
-                              background: AppColors.forestTint,
-                            ),
-                          if (rescuerPanel ||
-                              report.verificationStatus != 'VERIFICADO')
-                            StatusPill(
-                              label: verification.label,
-                              color: verification.color,
-                              background: verification.background,
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            const Icon(Icons.place_rounded, size: 18, color: AppColors.forest),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                report.sector ?? 'Sin ubicación',
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.atkinsonHyperlegibleNext(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                  color: AppColors.forestDeep,
                 ),
+              ),
+            ),
+            if (report.hasPoint)
+              IconButton(
+                tooltip: 'Abrir en Google Maps',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => launchUrl(
+                  Uri.parse(googleMapsUrl(report.latitude!, report.longitude!)),
+                  mode: LaunchMode.externalApplication,
+                ),
+                icon: const Icon(
+                  Icons.open_in_new_rounded,
+                  size: 18,
+                  color: AppColors.leaf,
+                ),
+              ),
+            Text(
+              timeAgo(report.createdAt),
+              style: GoogleFonts.atkinsonHyperlegibleNext(
+                fontSize: 12,
+                color: AppColors.muted,
+              ),
+            ),
+          ],
+        ),
+        if (rescuerPanel) ...[
+          Text(
+            'La IA ve ${detectionLabel(report.detectedLabel)} '
+            '(${((report.confidenceScore ?? 0) * 100).round()} % de confianza).'
+            '${report.linkedReportsCount > 0 ? ' ${countLabel(report.linkedReportsCount, 'reporte unido', 'reportes unidos')}.' : ''}',
+            style: GoogleFonts.atkinsonHyperlegibleNext(
+              fontSize: 12,
+              color: AppColors.muted,
+            ),
+          ),
+          if (report.assignedToName != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Asignado a: ${report.assignedToName}',
+              style: GoogleFonts.atkinsonHyperlegibleNext(
+                fontSize: 12.5,
+                color: AppColors.leaf,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          if (report.lastNote != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Nota: ${report.lastNote}',
+              style: GoogleFonts.atkinsonHyperlegibleNext(
+                fontSize: 12.5,
+                color: AppColors.terracottaDeep,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          if (report.discardReason != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Motivo de descarte: ${report.discardReason}',
+              style: GoogleFonts.atkinsonHyperlegibleNext(
+                fontSize: 12.5,
+                color: AppColors.brick,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          if (report.canBeAssigned ||
+              report.canAdvance ||
+              report.canAddNote ||
+              report.canBeDiscarded) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (report.canBeAssigned)
+                  SizedBox(
+                    width: 175,
+                    child: SecondaryButton(
+                      label: 'Asignarme este caso',
+                      icon: Icons.person_add_alt_1_rounded,
+                      height: 44,
+                      foreground: AppColors.leaf,
+                      background: AppColors.leafSoft,
+                      borderColor: AppColors.leafLine,
+                      onPressed: onAssign,
+                    ),
+                  ),
+                if (report.canAdvance || report.canAddNote)
+                  SizedBox(
+                    width: 185,
+                    child: PrimaryButton(
+                      label: report.canAdvance
+                          ? 'Actualizar caso'
+                          : 'Guardar nota',
+                      icon: Icons.edit_note_rounded,
+                      height: 44,
+                      onPressed: onUpdateStatus,
+                    ),
+                  ),
+                if (report.canBeDiscarded)
+                  SizedBox(
+                    width: 185,
+                    child: SecondaryButton(
+                      label: 'Descartar reporte',
+                      icon: Icons.delete_outline_rounded,
+                      height: 44,
+                      foreground: AppColors.brick,
+                      background: AppColors.brickSoft,
+                      borderColor: AppColors.brickLine,
+                      onPressed: onDiscard,
+                    ),
+                  ),
               ],
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              const Icon(
-                Icons.place_rounded,
-                size: 18,
-                color: AppColors.forest,
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  report.sector ?? 'Sin ubicación',
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.geist(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                    color: AppColors.forestDeep,
-                  ),
-                ),
-              ),
-              if (report.hasPoint)
-                IconButton(
-                  tooltip: 'Abrir en Google Maps',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => launchUrl(
-                    Uri.parse(
-                      googleMapsUrl(report.latitude!, report.longitude!),
-                    ),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                  icon: const Icon(
-                    Icons.open_in_new_rounded,
-                    size: 18,
-                    color: AppColors.leaf,
-                  ),
-                ),
-              Text(
-                timeAgo(report.createdAt),
-                style: GoogleFonts.geist(fontSize: 12, color: AppColors.muted),
-              ),
-            ],
-          ),
-          if (rescuerPanel) ...[
-            Text(
-              'IA: ${report.detectedLabel ?? '—'} · Confianza ${((report.confidenceScore ?? 0) * 100).round()}%'
-              '${report.linkedReportsCount > 0 ? ' · +${report.linkedReportsCount} reporte(s) unidos' : ''}',
-              style: GoogleFonts.geist(fontSize: 12, color: AppColors.muted),
-            ),
-            if (report.assignedToName != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                'Asignado a: ${report.assignedToName}',
-                style: GoogleFonts.geist(
-                  fontSize: 12.5,
-                  color: AppColors.leaf,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-            if (report.lastNote != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                'Nota: ${report.lastNote}',
-                style: GoogleFonts.geist(
-                  fontSize: 12.5,
-                  color: AppColors.terracottaDeep,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-            if (report.discardReason != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                'Motivo de descarte: ${report.discardReason}',
-                style: GoogleFonts.geist(
-                  fontSize: 12.5,
-                  color: AppColors.brick,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-            if (report.canBeAssigned ||
-                report.canAdvance ||
-                report.canAddNote ||
-                report.canBeDiscarded) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (report.canBeAssigned)
-                    SizedBox(
-                      width: 175,
-                      child: PillButton(
-                        label: 'Asignarme este caso',
-                        icon: Icons.person_add_alt_1_rounded,
-                        height: 44,
-                        foreground: AppColors.leaf,
-                        background: AppColors.leafSoft,
-                        borderColor: AppColors.leafLine,
-                        onPressed: onAssign,
-                      ),
-                    ),
-                  if (report.canAdvance || report.canAddNote)
-                    SizedBox(
-                      width: 185,
-                      child: GradientButton(
-                        label: report.canAdvance
-                            ? 'Atender / Nota'
-                            : 'Guardar nota',
-                        icon: Icons.edit_note_rounded,
-                        height: 44,
-                        onPressed: onUpdateStatus,
-                      ),
-                    ),
-                  if (report.canBeDiscarded)
-                    SizedBox(
-                      width: 185,
-                      child: PillButton(
-                        label: 'Descartar: no es un animal',
-                        icon: Icons.delete_outline_rounded,
-                        height: 44,
-                        foreground: AppColors.brick,
-                        background: AppColors.brickSoft,
-                        borderColor: AppColors.brickLine,
-                        onPressed: onDiscard,
-                      ),
-                    ),
-                ],
-              ),
-            ],
           ],
+        ],
+      ],
+    );
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
+            child: content,
+          ),
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 6,
+            child: ColoredBox(color: severity?.stripe ?? AppColors.line),
+          ),
         ],
       ),
     );
@@ -977,7 +980,9 @@ class _AttentionSheetState extends State<_AttentionSheet> {
             const SizedBox(height: 4),
             Text(
               'El ciudadano verá las actualizaciones al consultar su código.',
-              style: GoogleFonts.geist(color: AppColors.muted),
+              style: GoogleFonts.atkinsonHyperlegibleNext(
+                color: AppColors.muted,
+              ),
             ),
             const SizedBox(height: 14),
             for (final step in options)
@@ -986,7 +991,7 @@ class _AttentionSheetState extends State<_AttentionSheet> {
                 child: ListTile(
                   onTap: () => setState(() => _selected = step),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(AppTheme.fieldRadius),
                     side: BorderSide(
                       color: _selected == step
                           ? AppColors.leaf
@@ -1000,9 +1005,7 @@ class _AttentionSheetState extends State<_AttentionSheet> {
                   leading: Icon(step.icon, color: AppColors.forestDeep),
                   title: Text(
                     step.label,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: GoogleFonts.overpass(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(step.description),
                   trailing: Icon(
@@ -1024,15 +1027,15 @@ class _AttentionSheetState extends State<_AttentionSheet> {
               decoration: InputDecoration(
                 hintText: 'Nota pública (ej. «Voy en camino, llego en 15 min»)',
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(AppTheme.cardRadius),
                   borderSide: BorderSide.none,
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(AppTheme.cardRadius),
                   borderSide: BorderSide.none,
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(AppTheme.cardRadius),
                   borderSide: const BorderSide(
                     color: AppColors.leaf,
                     width: 1.5,
@@ -1042,7 +1045,7 @@ class _AttentionSheetState extends State<_AttentionSheet> {
             ),
             const SizedBox(height: 8),
             if (_selected != null) ...[
-              GradientButton(
+              PrimaryButton(
                 label: 'Cambiar a «${_selected!.label}»',
                 icon: Icons.check_rounded,
                 onPressed: () => Navigator.of(context).pop(
@@ -1054,7 +1057,7 @@ class _AttentionSheetState extends State<_AttentionSheet> {
               ),
               const SizedBox(height: 10),
             ],
-            PillButton(
+            SecondaryButton(
               label: 'Guardar nota (mantener estado)',
               icon: Icons.note_add_outlined,
               onPressed: _saveNoteOnly,
@@ -1089,8 +1092,8 @@ class _Segmented extends StatelessWidget {
           height: 46,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            gradient: selected ? AppColors.brandGradient : null,
-            borderRadius: BorderRadius.circular(999),
+            color: selected ? AppColors.anilSoft : null,
+            borderRadius: BorderRadius.circular(8),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -1100,9 +1103,9 @@ class _Segmented extends StatelessWidget {
                 label,
                 maxLines: 1,
                 softWrap: false,
-                style: GoogleFonts.plusJakartaSans(
+                style: GoogleFonts.overpass(
                   fontWeight: FontWeight.w700,
-                  color: selected ? Colors.white : AppColors.muted,
+                  color: selected ? AppColors.anilDeep : AppColors.muted,
                 ),
               ),
             ),
@@ -1115,7 +1118,7 @@ class _Segmented extends StatelessWidget {
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.line),
       ),
       child: Row(
@@ -1143,7 +1146,7 @@ class _FilterPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: SelectablePill(label: label, selected: selected, onTap: onTap),
+      child: SelectableChip(label: label, selected: selected, onTap: onTap),
     );
   }
 }
@@ -1160,7 +1163,7 @@ class _EmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
       decoration: BoxDecoration(
         color: AppColors.surface.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: Border.all(color: AppColors.line),
       ),
       child: Column(
@@ -1174,7 +1177,7 @@ class _EmptyState extends StatelessWidget {
                 ? 'No hay reportes en esta vista.'
                 : 'Aún no has enviado reportes con tu cuenta.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.geist(
+            style: GoogleFonts.atkinsonHyperlegibleNext(
               color: AppColors.muted,
               fontWeight: FontWeight.w500,
             ),
@@ -1183,7 +1186,7 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: 14),
             SizedBox(
               width: 220,
-              child: GradientButton(
+              child: PrimaryButton(
                 label: 'Reportar ahora',
                 icon: Icons.add_a_photo_rounded,
                 height: 48,

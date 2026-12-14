@@ -2,16 +2,19 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-/// Entrada suave con desvanecimiento y desplazamiento direccional.
+/// Aparición breve por fundido. Sin desplazamiento ni retrasos escalonados:
+/// el contenido llega casi de inmediato y nada «sube» en cada sección.
 /// Respeta la preferencia del sistema de reducir animaciones.
-class FadeSlideIn extends StatefulWidget {
+///
+/// `delay`, `offset` y `curve` se aceptan por compatibilidad y se ignoran.
+class FadeSlideIn extends StatelessWidget {
   const FadeSlideIn({
     super.key,
     required this.child,
     this.delay = Duration.zero,
-    this.duration = const Duration(milliseconds: 360),
-    this.offset = const Offset(0, 18),
-    this.curve = Curves.easeOutCubic,
+    this.duration = const Duration(milliseconds: 160),
+    this.offset = Offset.zero,
+    this.curve = Curves.easeOut,
   });
 
   final Widget child;
@@ -21,62 +24,14 @@ class FadeSlideIn extends StatefulWidget {
   final Curve curve;
 
   @override
-  State<FadeSlideIn> createState() => _FadeSlideInState();
-}
-
-class _FadeSlideInState extends State<FadeSlideIn>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: widget.duration,
-  );
-  late final Animation<double> _opacity = CurvedAnimation(
-    parent: _controller,
-    curve: widget.curve,
-  );
-  late final Animation<Offset> _slide = Tween<Offset>(
-    begin: widget.offset,
-    end: Offset.zero,
-  ).animate(CurvedAnimation(parent: _controller, curve: widget.curve));
-
-  Timer? _timer;
-  bool _started = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _controller.value = 1;
-      return;
-    }
-    if (widget.delay == Duration.zero) {
-      _controller.forward();
-    } else {
-      _timer = Timer(widget.delay, () {
-        if (mounted) _controller.forward();
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) => Opacity(
-        opacity: _opacity.value,
-        child: Transform.translate(offset: _slide.value, child: child),
-      ),
-      child: widget.child,
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: duration,
+      curve: Curves.easeOut,
+      builder: (context, value, child) => Opacity(opacity: value, child: child),
+      child: child,
     );
   }
 }

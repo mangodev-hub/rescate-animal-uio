@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'core/di/injection_container.dart';
 import 'core/router/app_router.dart';
-import 'core/theme/app_theme.dart';
+import '../../../../core/theme/app_theme.dart';
 import 'features/admin/presentation/controllers/admin_controller.dart';
 import 'features/admin/presentation/pages/admin_page.dart';
 import 'features/auth/presentation/controllers/session_controller.dart';
@@ -41,7 +41,7 @@ class _HuellasAppState extends State<HuellasApp> {
         ),
       ],
       child: MaterialApp.router(
-        title: 'Huellas UIO · Rescate animal en Quito',
+        title: 'Huellas UIO: rescate animal en Quito',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         routerConfig: _router,

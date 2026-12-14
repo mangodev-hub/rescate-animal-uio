@@ -1,0 +1,17 @@
+# Contexto de `docker build -f apps/backend/Dockerfile .`: solo entra lo que el backend necesita.
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/dist
+**/uploads
+**/*.log
+.git
+.agents
+.claude
+**/.claude
+apps/flutter_app
+docs
+supabase
+skills-lock.json
+docker-compose.yml
