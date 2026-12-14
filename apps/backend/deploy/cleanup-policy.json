@@ -1,0 +1,12 @@
+[
+  {
+    "name": "conservar-2-ultimas",
+    "action": { "type": "Keep" },
+    "mostRecentVersions": { "keepCount": 2 }
+  },
+  {
+    "name": "borrar-antiguas",
+    "action": { "type": "Delete" },
+    "condition": { "tagState": "any", "olderThan": "1d" }
+  }
+]
