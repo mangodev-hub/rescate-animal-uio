@@ -67,9 +67,8 @@ class SupabaseAuthDataSource implements AccessTokenProvider {
     }
   }
 
-  Future<void> signIn(String email, String password) => _call(
-    () => _auth.signInWithPassword(email: email, password: password),
-  );
+  Future<void> signIn(String email, String password) =>
+      _call(() => _auth.signInWithPassword(email: email, password: password));
 
   /// Devuelve la sesión, o `null` si Supabase exige confirmar el correo.
   Future<sb.Session?> signUp({
@@ -181,13 +180,18 @@ class SupabaseAuthDataSource implements AccessTokenProvider {
         debugPrint('Error al procesar el enlace de autenticación: $error');
       })
       .expand<AuthEvent>((state) {
-        final registered = state.session != null && !state.session!.user.isAnonymous;
+        final registered =
+            state.session != null && !state.session!.user.isAnonymous;
         return switch (state.event) {
-          sb.AuthChangeEvent.signedIn when registered => const [AuthEvent.signedIn],
+          sb.AuthChangeEvent.signedIn when registered => const [
+            AuthEvent.signedIn,
+          ],
           sb.AuthChangeEvent.userUpdated when registered => const [
             AuthEvent.userUpdated,
           ],
-          sb.AuthChangeEvent.passwordRecovery => const [AuthEvent.passwordRecovery],
+          sb.AuthChangeEvent.passwordRecovery => const [
+            AuthEvent.passwordRecovery,
+          ],
           sb.AuthChangeEvent.signedOut => const [AuthEvent.signedOut],
           _ => const <AuthEvent>[],
         };
@@ -227,10 +231,8 @@ class SupabaseAuthDataSource implements AccessTokenProvider {
       );
     }
     final text = switch (code) {
-      'user_already_exists' || 'email_exists' =>
-        'Este correo ya está registrado. Inicia sesión o recupera tu contraseña.',
-      'weak_password' =>
-        'La contraseña es muy débil. Usa al menos 8 caracteres combinando letras y números.',
+      'user_already_exists' || 'email_exists' => 'Este correo ya está registrado. Inicia sesión o recupera tu contraseña.',
+      'weak_password' => 'La contraseña es muy débil. Usa al menos 8 caracteres combinando letras y números.',
       'same_password' => 'La nueva contraseña debe ser distinta a la anterior.',
       'same_email' => 'El nuevo correo debe ser distinto al actual.',
       'reauthentication_needed' =>
@@ -241,14 +243,13 @@ class SupabaseAuthDataSource implements AccessTokenProvider {
       'signup_disabled' => 'El registro está deshabilitado por el momento.',
       'provider_disabled' || 'oauth_provider_not_supported' =>
         'Ese método de inicio de sesión no está habilitado.',
-      'session_not_found' || 'refresh_token_not_found' =>
-        'Tu sesión expiró. Inicia sesión de nuevo.',
+      'session_not_found' ||
+      'refresh_token_not_found' => 'Tu sesión expiró. Inicia sesión de nuevo.',
       _ => null,
     };
     if (text == null) debugPrint('Supabase Auth: $error');
     return AuthServiceException(
-      text ??
-          'No se pudo completar la operación con el servicio de cuentas. Intenta de nuevo.',
+      text ?? 'No se pudo completar la operación con el servicio de cuentas. Intenta de nuevo.',
     );
   }
 }

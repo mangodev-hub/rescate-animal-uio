@@ -34,7 +34,11 @@ TrackingInfo caseWith(String status, {String? note}) => TrackingInfo(
   linkedReportsCount: 0,
   lastNote: note == null
       ? null
-      : RescuerNote(status: status, note: note, createdAt: DateTime(2026, 11, 9, 12)),
+      : RescuerNote(
+          status: status,
+          note: note,
+          createdAt: DateTime(2026, 11, 9, 12),
+        ),
 );
 
 const tick = Duration(milliseconds: 30);
@@ -73,7 +77,11 @@ void main() {
 
       final callsWhenClosed = repo.calls;
       await waitTicks(3);
-      expect(repo.calls, callsWhenClosed, reason: 'no consulta un caso cerrado');
+      expect(
+        repo.calls,
+        callsWhenClosed,
+        reason: 'no consulta un caso cerrado',
+      );
       controller.dispose();
     });
 

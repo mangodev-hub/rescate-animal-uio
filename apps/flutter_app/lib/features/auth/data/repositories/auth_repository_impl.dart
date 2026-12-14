@@ -187,8 +187,7 @@ class AuthRepositoryImpl implements AuthRepository {
   });
 
   @override
-  Future<Result<AuthSession>> refreshSession() =>
-      guard(() => _loadSession());
+  Future<Result<AuthSession>> refreshSession() => guard(() => _loadSession());
 
   @override
   Future<Result<void>> logout() => guard(() async {

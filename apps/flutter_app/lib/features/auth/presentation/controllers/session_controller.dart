@@ -158,11 +158,10 @@ class SessionController extends ChangeNotifier {
 
   /// RF01: Google / Facebook. En la web la página va al proveedor y vuelve;
   /// en Android/iOS la sesión llega por el evento [AuthEvent.signedIn].
-  Future<Result<String?>> socialLogin(SocialLoginParams params) =>
-      _exclusive(() async => (await _socialLogin(params)).fold(
-        Err.new,
-        (_) => const Ok(null),
-      ));
+  Future<Result<String?>> socialLogin(SocialLoginParams params) => _exclusive(
+    () async =>
+        (await _socialLogin(params)).fold(Err.new, (_) => const Ok(null)),
+  );
 
   Future<Result<String?>> resendConfirmation(String email) => _exclusive(
     () async => (await _resendConfirmationEmail(email)).fold(Err.new, Ok.new),

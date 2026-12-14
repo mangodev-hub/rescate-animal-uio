@@ -9,9 +9,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
-              body: Center(
-                child: HuellasMascot(mood: mood, lookOffset: 0.5),
-              ),
+              body: Center(child: HuellasMascot(mood: mood, lookOffset: 0.5)),
             ),
           ),
         );

@@ -23,7 +23,9 @@ class UpdateSystemConfig implements UseCase<SystemConfig, SystemConfig> {
         params.duplicateWindowMinutes > 43200) {
       return Future.value(
         const Err(
-          ValidationFailure('La ventana de tiempo debe estar entre 5 y 43 200 min.'),
+          ValidationFailure(
+            'La ventana de tiempo debe estar entre 5 y 43 200 min.',
+          ),
         ),
       );
     }
@@ -38,10 +40,13 @@ class UpdateSystemConfig implements UseCase<SystemConfig, SystemConfig> {
     if (params.weightSeverity < 0 ||
         params.weightAge < 0 ||
         params.weightDistance < 0 ||
-        (params.weightSeverity + params.weightAge + params.weightDistance) <= 0) {
+        (params.weightSeverity + params.weightAge + params.weightDistance) <=
+            0) {
       return Future.value(
         const Err(
-          ValidationFailure('Al menos un peso de priorización debe ser mayor que 0.'),
+          ValidationFailure(
+            'Al menos un peso de priorización debe ser mayor que 0.',
+          ),
         ),
       );
     }

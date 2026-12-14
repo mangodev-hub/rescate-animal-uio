@@ -55,7 +55,8 @@ class CasesController extends ChangeNotifier {
   double? _lastLng;
 
   Future<void> _refreshRescuerCoords() async {
-    if (_detectCurrentLocation == null || (_lastLat != null && _lastLng != null)) {
+    if (_detectCurrentLocation == null ||
+        (_lastLat != null && _lastLng != null)) {
       return;
     }
     try {
@@ -116,8 +117,9 @@ class CasesController extends ChangeNotifier {
   Future<Result<String>> assign(String reportId) =>
       _afterAction(_assignCase(reportId));
 
-  Future<Result<String>> addNote(String reportId, String note) =>
-      _afterAction(_addCaseNote(AddCaseNoteParams(reportId: reportId, note: note)));
+  Future<Result<String>> addNote(String reportId, String note) => _afterAction(
+    _addCaseNote(AddCaseNoteParams(reportId: reportId, note: note)),
+  );
 
   /// Devuelve el mensaje a mostrar y recarga la lista si tuvo éxito.
   Future<Result<String>> discard(String reportId) =>

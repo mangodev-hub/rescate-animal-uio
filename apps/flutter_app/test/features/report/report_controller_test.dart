@@ -138,10 +138,7 @@ class _SlowReportRepository extends FakeReportRepository {
   );
 
   @override
-  Future<Result<PhotoAnalysis>> analyzePhoto(
-    Uint8List bytes,
-    String mimeType,
-  ) {
+  Future<Result<PhotoAnalysis>> analyzePhoto(Uint8List bytes, String mimeType) {
     final pending = Completer<Result<PhotoAnalysis>>();
     _uploads.add(pending);
     return pending.future;

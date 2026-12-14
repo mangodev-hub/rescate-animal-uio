@@ -95,7 +95,9 @@ class AdminController extends ChangeNotifier {
   Future<Result<String>> changeRole(ManagedAccount account, UserRole role) =>
       _runAccountAction(
         account,
-        _updateAccountRole(UpdateAccountRoleParams(account: account, role: role)),
+        _updateAccountRole(
+          UpdateAccountRoleParams(account: account, role: role),
+        ),
       );
 
   Future<Result<SystemConfig>> saveConfig(SystemConfig next) async {

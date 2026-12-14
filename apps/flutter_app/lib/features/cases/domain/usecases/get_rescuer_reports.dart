@@ -4,11 +4,7 @@ import '../entities/case_report.dart';
 import '../repositories/cases_repository.dart';
 
 class GetRescuerReportsParams {
-  const GetRescuerReportsParams({
-    required this.filter,
-    this.lat,
-    this.lng,
-  });
+  const GetRescuerReportsParams({required this.filter, this.lat, this.lng});
 
   final RescuerFilter filter;
   final double? lat;
