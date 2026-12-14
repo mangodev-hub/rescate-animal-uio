@@ -32,6 +32,13 @@ extension SeverityUi on Severity {
     Severity.urgente => AppColors.brick,
   };
 
+  /// Franja de triaje en las tarjetas de caso.
+  Color get stripe => switch (this) {
+    Severity.estable => AppColors.leaf,
+    Severity.necesitaAyuda => AppColors.terracotta,
+    Severity.urgente => AppColors.brick,
+  };
+
   Color get background => switch (this) {
     Severity.estable => AppColors.leafSoft,
     Severity.necesitaAyuda => AppColors.warm,
@@ -78,6 +85,18 @@ extension CaseStepUi on CaseStep {
     CaseStep.cerrado => Icons.task_alt_rounded,
   };
 }
+
+/// Lo que vio el modelo de visión (RF03), en palabras del usuario.
+String detectionLabel(String? raw) => switch (raw) {
+  'dog' => 'perro',
+  'cat' => 'gato',
+  'other_animal' => 'otro animal',
+  'persona_detectada' => 'una persona',
+  'objeto_o_paisaje' => 'un objeto o paisaje',
+  'no_animal' => 'ningún animal',
+  'no_se_pudo_analizar' || null => 'sin análisis',
+  _ => raw.replaceAll('_', ' '),
+};
 
 class StatusStyle {
   const StatusStyle(this.label, this.color, this.background);

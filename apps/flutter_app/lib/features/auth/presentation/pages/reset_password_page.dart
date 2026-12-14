@@ -61,7 +61,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      body: SoftBlobBackground(
+      body: PageBackground(
         child: SafeArea(
           child: SingleChildScrollView(
             padding: pageScrollPadding(context, top: 24),
@@ -87,7 +87,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     Text(
                       'Usa al menos $passwordMinLength caracteres.',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.geist(
+                      style: GoogleFonts.atkinsonHyperlegibleNext(
                         color: AppColors.muted,
                         fontSize: 15,
                       ),
@@ -142,13 +142,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     ],
                     const SizedBox(height: 20),
                     if (!_done)
-                      GradientButton(
+                      PrimaryButton(
                         label: 'Guardar contraseña',
                         loading: _loading,
                         onPressed: _submit,
                       )
                     else
-                      GradientButton(
+                      PrimaryButton(
                         label: 'Ir a mi cuenta',
                         icon: Icons.login_rounded,
                         onPressed: () {

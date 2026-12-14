@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../../core/theme/report_ui.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/brand_widgets.dart';
 import '../../../../core/widgets/motion_widgets.dart';
@@ -92,8 +93,11 @@ class _DetailsStepState extends State<DetailsStep> {
         SectionLabel(
           '¿Qué le pasa?',
           trailing: Text(
-            'Opcional · elige varias',
-            style: GoogleFonts.geist(color: AppColors.muted, fontSize: 12.5),
+            'Opcional, puedes elegir varias',
+            style: GoogleFonts.atkinsonHyperlegibleNext(
+              color: AppColors.muted,
+              fontSize: 12.5,
+            ),
           ),
         ),
         const SizedBox(height: 10),
@@ -112,7 +116,10 @@ class _DetailsStepState extends State<DetailsStep> {
         const SizedBox(height: 8),
         Text(
           'Es solo lo que observas; no reemplaza un diagnóstico veterinario.',
-          style: GoogleFonts.geist(color: AppColors.muted, fontSize: 12),
+          style: GoogleFonts.atkinsonHyperlegibleNext(
+            color: AppColors.muted,
+            fontSize: 12,
+          ),
         ),
         const SizedBox(height: 24),
         const SectionLabel('Descripción o referencia'),
@@ -126,15 +133,15 @@ class _DetailsStepState extends State<DetailsStep> {
           decoration: InputDecoration(
             hintText: 'Ej: Perrito café junto a la parada del parque, tiene collar rojo…',
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(AppTheme.cardRadius),
               borderSide: BorderSide.none,
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(AppTheme.cardRadius),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(AppTheme.cardRadius),
               borderSide: const BorderSide(color: AppColors.leaf, width: 1.5),
             ),
           ),
@@ -144,13 +151,13 @@ class _DetailsStepState extends State<DetailsStep> {
           NoticeBanner(message: c.error!, type: NoticeType.error),
         ],
         const SizedBox(height: 18),
-        GradientButton(
+        PrimaryButton(
           label: 'Enviar reporte',
           icon: Icons.send_rounded,
           loading: c.submitting,
-          gradient: c.severity == Severity.urgente
-              ? AppColors.urgentGradient
-              : AppColors.brandGradient,
+          color: c.severity == Severity.urgente
+              ? AppColors.brick
+              : AppColors.anil,
           onPressed: widget.onSubmit,
         ),
       ],
@@ -177,7 +184,9 @@ class _PhotoPreview extends StatelessWidget {
       child: Column(
         children: [
           ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppTheme.cardRadius),
+            ),
             child: Container(
               color: AppColors.sand,
               constraints: BoxConstraints(maxHeight: isWide ? 300 : 210),
@@ -197,14 +206,14 @@ class _PhotoPreview extends StatelessWidget {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: continuedAnyway
-                        ? const StatusPill(
+                        ? const StatusTag(
                             label: 'Se marcará «por verificar»',
                             icon: Icons.warning_amber_rounded,
                             color: AppColors.terracottaDeep,
                             background: AppColors.warm,
                           )
-                        : const StatusPill(
-                            label: 'Foto válida · Animal detectado',
+                        : const StatusTag(
+                            label: 'Se ve un animal en la foto',
                             icon: Icons.verified_rounded,
                             color: AppColors.leaf,
                             background: AppColors.leafSoft,
@@ -213,11 +222,13 @@ class _PhotoPreview extends StatelessWidget {
                 ),
                 TextButton.icon(
                   onPressed: onChange,
-                  style: TextButton.styleFrom(foregroundColor: AppColors.leaf),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.anil),
                   icon: const Icon(Icons.refresh_rounded, size: 18),
                   label: Text(
                     'Cambiar foto',
-                    style: GoogleFonts.geist(fontWeight: FontWeight.w700),
+                    style: GoogleFonts.atkinsonHyperlegibleNext(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
@@ -240,19 +251,19 @@ class _LocationCard extends StatelessWidget {
     final c = controller;
     final loc = c.location;
     final badge = switch (loc.source) {
-      LocationSource.confirmada => const StatusPill(
+      LocationSource.confirmada => const StatusTag(
         label: 'Ubicación confirmada en mapa',
         icon: Icons.check_circle_rounded,
         color: AppColors.forestDeep,
         background: AppColors.forestSoft,
       ),
-      LocationSource.detectada => const StatusPill(
+      LocationSource.detectada => const StatusTag(
         label: 'Ubicación detectada',
         icon: Icons.near_me_rounded,
         color: AppColors.leaf,
         background: AppColors.forestTint,
       ),
-      LocationSource.referencial => const StatusPill(
+      LocationSource.referencial => const StatusTag(
         label: 'Ubicación referencial (Quito)',
         icon: Icons.info_outline_rounded,
         color: AppColors.terracottaDeep,
@@ -272,7 +283,7 @@ class _LocationCard extends StatelessWidget {
                 height: 46,
                 decoration: BoxDecoration(
                   color: AppColors.forestTint,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppTheme.fieldRadius),
                 ),
                 child: const Icon(Icons.place_rounded, color: AppColors.forest),
               ),
@@ -282,11 +293,10 @@ class _LocationCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'UBICACIÓN DEL INCIDENTE',
-                      style: GoogleFonts.geist(
-                        fontSize: 11.5,
-                        letterSpacing: 0.8,
-                        fontWeight: FontWeight.w700,
+                      'Dónde está el animal',
+                      style: GoogleFonts.atkinsonHyperlegibleNext(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.muted,
                       ),
                     ),
@@ -305,7 +315,7 @@ class _LocationCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               'Detectando ubicación actual…',
-                              style: GoogleFonts.geist(
+                              style: GoogleFonts.atkinsonHyperlegibleNext(
                                 color: AppColors.muted,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -321,7 +331,7 @@ class _LocationCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       formatCoords(loc.latitude, loc.longitude),
-                      style: GoogleFonts.jetBrainsMono(
+                      style: GoogleFonts.overpassMono(
                         fontSize: 11.5,
                         color: AppColors.muted,
                       ),
@@ -340,13 +350,13 @@ class _LocationCard extends StatelessWidget {
           // sus textos se lean completos.
           LayoutBuilder(
             builder: (context, constraints) {
-              final useMine = PillButton(
+              final useMine = SecondaryButton(
                 label: 'Usar mi ubicación',
                 icon: Icons.my_location_rounded,
                 height: 48,
                 onPressed: c.detectingLocation ? null : c.detectLocation,
               );
-              final adjust = GradientButton(
+              final adjust = PrimaryButton(
                 label: 'Ajustar en el mapa',
                 icon: Icons.map_rounded,
                 height: 48,
@@ -405,7 +415,7 @@ class _SeveritySelector extends StatelessWidget {
       duration: const Duration(milliseconds: 200),
       padding: EdgeInsets.all(highlightMissing ? 6 : 0),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: highlightMissing
             ? Border.all(color: AppColors.brick, width: 1.5)
             : null,
@@ -449,7 +459,7 @@ class _SeverityTile extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
           color: selected ? severity.color : AppColors.surface,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
           border: Border.all(color: selected ? severity.color : AppColors.line),
           boxShadow: selected
               ? [
@@ -464,7 +474,7 @@ class _SeverityTile extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
@@ -489,7 +499,7 @@ class _SeverityTile extends StatelessWidget {
                   Text(
                     severity.label,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: GoogleFonts.overpass(
                       fontWeight: FontWeight.w800,
                       fontSize: 13.5,
                       color: selected ? Colors.white : AppColors.ink,
@@ -499,7 +509,7 @@ class _SeverityTile extends StatelessWidget {
                   Text(
                     severity.hint,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.geist(
+                    style: GoogleFonts.atkinsonHyperlegibleNext(
                       fontSize: 11.5,
                       color: selected
                           ? Colors.white.withValues(alpha: 0.88)
@@ -529,7 +539,7 @@ class _ConditionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SelectablePill(
+    return SelectableChip(
       label: condition.label,
       icon: condition.icon,
       selected: selected,

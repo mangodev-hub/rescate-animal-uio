@@ -8,34 +8,56 @@ abstract final class AppTheme {
     double size, {
     Color color = AppColors.ink,
     FontWeight weight = FontWeight.w800,
-  }) => GoogleFonts.plusJakartaSans(
+  }) => GoogleFonts.overpass(
     fontSize: size,
     fontWeight: weight,
     color: color,
-    letterSpacing: -0.03 * size,
-    height: 1.12,
+    letterSpacing: -0.01 * size,
+    height: 1.15,
   );
 
   static TextStyle mono(
     double size, {
     Color color = AppColors.ink,
     FontWeight weight = FontWeight.w700,
-  }) => GoogleFonts.jetBrainsMono(
+  }) => GoogleFonts.overpassMono(
     fontSize: size,
     fontWeight: weight,
     color: color,
     letterSpacing: 1.5,
   );
 
-  /// Radio de los campos y tarjetas pequeñas (como el buscador de la referencia).
-  static const fieldRadius = 16.0;
+  /// Radios con jerarquía: etiquetas < botones y campos < tarjetas < hojas.
+  static const tagRadius = 6.0;
+  static const fieldRadius = 10.0;
+  static const buttonRadius = 10.0;
+  static const cardRadius = 14.0;
+  static const sheetRadius = 20.0;
+
+  static const _buttonShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(buttonRadius)),
+  );
+
+  /// Texto corrido: Atkinson Hyperlegible Next, diseñada para leerse con
+  /// facilidad (útil en la calle, bajo el sol y con prisa).
+  static TextStyle body({
+    double size = 15,
+    Color color = AppColors.ink,
+    FontWeight weight = FontWeight.w400,
+    double? height,
+  }) => GoogleFonts.atkinsonHyperlegibleNext(
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+  );
 
   static ThemeData light() {
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: AppColors.ink,
-        primary: AppColors.ink,
+        seedColor: AppColors.anil,
+        primary: AppColors.anil,
         onPrimary: Colors.white,
         secondary: AppColors.leaf,
         onSecondary: Colors.white,
@@ -46,10 +68,10 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: AppColors.canvas,
     );
 
-    // google_fonts 9 expone su TextTheme desde `material_ui`; se aplica la familia
-    // (GoogleFonts.geist() también registra y descarga la fuente).
-    final body = base.textTheme.apply(
-      fontFamily: GoogleFonts.geist().fontFamily,
+    // Se aplica la familia de texto a todo el tema (la llamada también
+    // registra y descarga la fuente).
+    final bodyTheme = base.textTheme.apply(
+      fontFamily: GoogleFonts.atkinsonHyperlegibleNext().fontFamily,
       bodyColor: AppColors.ink,
       displayColor: AppColors.ink,
     );
@@ -60,18 +82,18 @@ abstract final class AppTheme {
           borderSide: BorderSide(color: color, width: width),
         );
 
-    final buttonText = GoogleFonts.plusJakartaSans(
+    final buttonText = GoogleFonts.overpass(
       fontSize: 15,
       fontWeight: FontWeight.w700,
     );
 
     return base.copyWith(
-      textTheme: body.copyWith(
+      textTheme: bodyTheme.copyWith(
         headlineLarge: display(30),
         headlineMedium: display(26),
         headlineSmall: display(22),
         titleLarge: display(19, weight: FontWeight.w700),
-        titleMedium: GoogleFonts.plusJakartaSans(
+        titleMedium: GoogleFonts.overpass(
           fontSize: 16,
           fontWeight: FontWeight.w700,
           color: AppColors.ink,
@@ -82,7 +104,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         foregroundColor: AppColors.ink,
-        centerTitle: true,
+        centerTitle: false,
         titleTextStyle: display(17, weight: FontWeight.w700),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -97,16 +119,16 @@ abstract final class AppTheme {
         suffixIconColor: AppColors.subtle,
         border: border(AppColors.line),
         enabledBorder: border(AppColors.line),
-        focusedBorder: border(AppColors.ink, 1.4),
+        focusedBorder: border(AppColors.anil, 1.6),
         errorBorder: border(AppColors.brick, 1.2),
         focusedErrorBorder: border(AppColors.brick, 1.5),
         disabledBorder: border(AppColors.line.withValues(alpha: 0.6)),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.ink,
+          backgroundColor: AppColors.anil,
           foregroundColor: Colors.white,
-          shape: const StadiumBorder(),
+          shape: _buttonShape,
           minimumSize: const Size(0, 52),
           textStyle: buttonText,
         ),
@@ -115,14 +137,14 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.ink,
           side: const BorderSide(color: AppColors.line),
-          shape: const StadiumBorder(),
+          shape: _buttonShape,
           textStyle: buttonText,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.ink,
-          shape: const StadiumBorder(),
+          shape: _buttonShape,
           textStyle: buttonText.copyWith(fontSize: 14),
         ),
       ),
@@ -134,7 +156,7 @@ abstract final class AppTheme {
         side: const BorderSide(color: AppColors.forestMist, width: 1.5),
         fillColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.ink
+              ? AppColors.anil
               : Colors.transparent,
         ),
       ),
@@ -142,7 +164,7 @@ abstract final class AppTheme {
         thumbColor: const WidgetStatePropertyAll(Colors.white),
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.ink
+              ? AppColors.anil
               : AppColors.forestMist,
         ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -151,34 +173,43 @@ abstract final class AppTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.ink,
         actionTextColor: Colors.white,
-        contentTextStyle: GoogleFonts.geist(
+        contentTextStyle: GoogleFonts.atkinsonHyperlegibleNext(
           color: Colors.white,
           fontWeight: FontWeight.w500,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(buttonRadius),
+        ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(cardRadius),
+        ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(sheetRadius),
+          ),
         ),
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
           color: AppColors.ink,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(tagRadius),
         ),
-        textStyle: GoogleFonts.geist(color: Colors.white, fontSize: 12),
+        textStyle: GoogleFonts.atkinsonHyperlegibleNext(
+          color: Colors.white,
+          fontSize: 12,
+        ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.ink,
+        color: AppColors.anil,
         linearTrackColor: AppColors.sandDeep,
       ),
       dividerTheme: const DividerThemeData(color: AppColors.line, thickness: 1),

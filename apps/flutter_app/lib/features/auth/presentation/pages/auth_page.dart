@@ -9,6 +9,7 @@ import '../../../../core/error/failures.dart';
 import '../../../../core/pwa/pwa_install.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/brand_widgets.dart';
 import '../../../../core/widgets/huellas_mascot.dart';
 import '../../../../core/widgets/motion_widgets.dart';
@@ -29,7 +30,7 @@ class AuthPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = context.watch<SessionController>();
-    return SoftBlobBackground(
+    return PageBackground(
       child: SingleChildScrollView(
         padding: pageScrollPadding(context),
         child: ResponsiveCenter(
@@ -217,7 +218,7 @@ class _AuthFormState extends State<_AuthForm> {
     final bannerIsError = _feedback != null ? _feedbackIsError : true;
     final (title, subtitle) = switch (_mode) {
       _AuthMode.login => (
-        'Bienvenido de vuelta',
+        'Hola de nuevo',
         'Inicia sesión para seguir tus casos y alertas.',
       ),
       _AuthMode.register => (
@@ -255,8 +256,8 @@ class _AuthFormState extends State<_AuthForm> {
           const Center(child: BrandWordmark(size: 24)),
           const SizedBox(height: 10),
           const Center(
-            child: StatusPill(
-              label: 'Rescatistas verificados · DMQ',
+            child: StatusTag(
+              label: 'Rescatistas verificados en Quito',
               icon: Icons.verified_user_outlined,
               color: AppColors.leaf,
               background: AppColors.leafSoft,
@@ -280,7 +281,10 @@ class _AuthFormState extends State<_AuthForm> {
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: GoogleFonts.geist(color: AppColors.muted, fontSize: 15),
+            style: GoogleFonts.atkinsonHyperlegibleNext(
+              color: AppColors.muted,
+              fontSize: 15,
+            ),
           ),
           const SizedBox(height: 24),
 
@@ -365,7 +369,7 @@ class _AuthFormState extends State<_AuthForm> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: AppColors.warm,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(AppTheme.cardRadius),
                 border: Border.all(color: AppColors.warmLine),
               ),
               child: Column(
@@ -382,7 +386,7 @@ class _AuthFormState extends State<_AuthForm> {
                       Expanded(
                         child: Text(
                           'Tu cuenta quedará pendiente de verificación hasta que validemos tus datos.',
-                          style: GoogleFonts.geist(
+                          style: GoogleFonts.atkinsonHyperlegibleNext(
                             color: AppColors.terracottaDeep,
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
@@ -444,7 +448,7 @@ class _AuthFormState extends State<_AuthForm> {
                       onTap: () => setState(() => _rememberMe = !_rememberMe),
                       child: Text(
                         'Recordarme',
-                        style: GoogleFonts.geist(
+                        style: GoogleFonts.atkinsonHyperlegibleNext(
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                         ),
@@ -454,10 +458,10 @@ class _AuthFormState extends State<_AuthForm> {
                 ),
                 TextButton(
                   onPressed: () => _setMode(_AuthMode.forgot),
-                  style: TextButton.styleFrom(foregroundColor: AppColors.leaf),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.anil),
                   child: Text(
                     '¿Olvidaste tu contraseña?',
-                    style: GoogleFonts.geist(
+                    style: GoogleFonts.atkinsonHyperlegibleNext(
                       fontWeight: FontWeight.w700,
                       fontSize: 13.5,
                     ),
@@ -480,13 +484,15 @@ class _AuthFormState extends State<_AuthForm> {
             TextButton.icon(
               onPressed: _loading ? null : _resendConfirmation,
               icon: const Icon(Icons.mark_email_unread_outlined, size: 18),
-              style: TextButton.styleFrom(foregroundColor: AppColors.leaf),
-              label: const Text('¿No te llegó? Reenviar correo de confirmación'),
+              style: TextButton.styleFrom(foregroundColor: AppColors.anil),
+              label: const Text(
+                '¿No te llegó? Reenviar correo de confirmación',
+              ),
             ),
           ],
 
           const SizedBox(height: 20),
-          GradientButton(
+          PrimaryButton(
             label: switch (_mode) {
               _AuthMode.login => 'Ingresar',
               _AuthMode.register => 'Crear cuenta',
@@ -533,7 +539,7 @@ class _AuthFormState extends State<_AuthForm> {
                   _mode == _AuthMode.login
                       ? '¿No tienes cuenta?'
                       : '¿Ya tienes cuenta?',
-                  style: GoogleFonts.geist(
+                  style: GoogleFonts.atkinsonHyperlegibleNext(
                     color: AppColors.muted,
                     fontSize: 14,
                   ),
@@ -544,10 +550,10 @@ class _AuthFormState extends State<_AuthForm> {
                         ? _AuthMode.register
                         : _AuthMode.login,
                   ),
-                  style: TextButton.styleFrom(foregroundColor: AppColors.leaf),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.anil),
                   child: Text(
                     _mode == _AuthMode.login ? 'Regístrate' : 'Inicia sesión',
-                    style: GoogleFonts.geist(
+                    style: GoogleFonts.atkinsonHyperlegibleNext(
                       fontWeight: FontWeight.w800,
                       fontSize: 14,
                     ),
@@ -622,9 +628,8 @@ class _SelectableTile extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          gradient: selected ? AppColors.heroGradient : null,
-          color: selected ? null : AppColors.surface,
-          borderRadius: BorderRadius.circular(22),
+          color: selected ? AppColors.anil : AppColors.surface,
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
           border: Border.all(
             color: selected ? Colors.transparent : AppColors.line,
           ),
@@ -633,7 +638,7 @@ class _SelectableTile extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
@@ -658,7 +663,7 @@ class _SelectableTile extends StatelessWidget {
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: GoogleFonts.overpass(
                       fontWeight: FontWeight.w700,
                       fontSize: 13.5,
                       color: selected ? Colors.white : AppColors.ink,
@@ -669,7 +674,7 @@ class _SelectableTile extends StatelessWidget {
                     subtitle,
                     textAlign: TextAlign.center,
                     maxLines: 2,
-                    style: GoogleFonts.geist(
+                    style: GoogleFonts.atkinsonHyperlegibleNext(
                       fontSize: 11,
                       height: 1.25,
                       color: selected
@@ -703,7 +708,7 @@ class _DemoAccounts extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.sand,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.fieldRadius),
         border: Border.all(color: AppColors.line),
       ),
       child: Column(
@@ -711,7 +716,7 @@ class _DemoAccounts extends StatelessWidget {
         children: [
           Text(
             'Accesos de prueba (seed)',
-            style: GoogleFonts.geist(
+            style: GoogleFonts.atkinsonHyperlegibleNext(
               fontWeight: FontWeight.w700,
               fontSize: 12.5,
               color: AppColors.muted,
@@ -729,7 +734,7 @@ class _DemoAccounts extends StatelessWidget {
                   backgroundColor: AppColors.surface,
                   side: const BorderSide(color: AppColors.forestSoft),
                   shape: const StadiumBorder(),
-                  labelStyle: GoogleFonts.geist(
+                  labelStyle: GoogleFonts.atkinsonHyperlegibleNext(
                     color: AppColors.forestDeep,
                     fontWeight: FontWeight.w600,
                     fontSize: 12.5,
@@ -771,14 +776,13 @@ class _AccountView extends StatelessWidget {
             message: 'Opciones de cuenta',
             child: DecoratedBox(
               decoration: BoxDecoration(
-                gradient: AppColors.heroGradient,
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: AppColors.liftShadow,
+                color: AppColors.anil,
+                borderRadius: BorderRadius.circular(AppTheme.cardRadius),
               ),
               child: Material(
                 type: MaterialType.transparency,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(AppTheme.cardRadius),
                   onTap: () => showAccountOptionsSheet(context, user),
                   child: Padding(
                     padding: const EdgeInsets.all(22),
@@ -789,10 +793,10 @@ class _AccountView extends StatelessWidget {
                           children: [
                             CircleAvatar(
                               radius: 32,
-                              backgroundColor: const Color(0xFFDDE9D3),
+                              backgroundColor: AppColors.anilSoft,
                               child: Text(
                                 user.initials,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: GoogleFonts.overpass(
                                   color: AppColors.forestDeep,
                                   fontSize: 22,
                                   fontWeight: FontWeight.w800,
@@ -841,7 +845,7 @@ class _AccountView extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 softWrap: false,
-                                style: GoogleFonts.geist(
+                                style: GoogleFonts.atkinsonHyperlegibleNext(
                                   color: Colors.white.withValues(alpha: 0.85),
                                   fontSize: 13.5,
                                 ),
@@ -858,7 +862,7 @@ class _AccountView extends StatelessWidget {
                                   const SizedBox(width: 5),
                                   Text(
                                     'Opciones de cuenta',
-                                    style: GoogleFonts.geist(
+                                    style: GoogleFonts.atkinsonHyperlegibleNext(
                                       color: Colors.white.withValues(
                                         alpha: 0.72,
                                       ),
@@ -892,7 +896,7 @@ class _AccountView extends StatelessWidget {
             message: 'Puedes reportar y consultar tu cuenta, pero el panel de rescate se habilitará cuando un administrador verifique tus datos.',
           ),
           const SizedBox(height: 10),
-          PillButton(
+          SecondaryButton(
             label: 'Ya me verificaron, actualizar',
             icon: Icons.refresh_rounded,
             height: 48,
@@ -915,7 +919,7 @@ class _AccountView extends StatelessWidget {
                   child: SelectableText(
                     user.email,
                     maxLines: 1,
-                    style: GoogleFonts.geist(
+                    style: GoogleFonts.atkinsonHyperlegibleNext(
                       fontWeight: FontWeight.w600,
                       fontSize: 13.5,
                       color: AppColors.ink,
@@ -925,7 +929,7 @@ class _AccountView extends StatelessWidget {
               ),
               _InfoRow(
                 label: 'Rol',
-                value: StatusPill(
+                value: StatusTag(
                   label: user.role.label,
                   color: AppColors.forestDeep,
                   background: AppColors.forestSoft,
@@ -935,13 +939,13 @@ class _AccountView extends StatelessWidget {
                 label: 'Estado de cuenta',
                 last: user.coverageZone == null || user.coverageZone!.isEmpty,
                 value: user.isActive
-                    ? const StatusPill(
+                    ? const StatusTag(
                         label: 'Activa',
                         icon: Icons.verified_rounded,
                         color: AppColors.forestDeep,
                         background: AppColors.forestSoft,
                       )
-                    : const StatusPill(
+                    : const StatusTag(
                         label: 'Pendiente',
                         icon: Icons.hourglass_top_rounded,
                         color: AppColors.terracottaDeep,
@@ -958,7 +962,7 @@ class _AccountView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        GradientButton(
+        PrimaryButton(
           label: user.isVerifiedRescuer
               ? 'Ir al panel de rescate'
               : 'Ver mis casos',
@@ -968,7 +972,7 @@ class _AccountView extends StatelessWidget {
         const SizedBox(height: 12),
         // Acceso privado: solo el administrador ve este botón y la ruta /admin.
         if (user.role == UserRole.admin && user.isActive) ...[
-          PillButton(
+          SecondaryButton(
             label: 'Panel de administración',
             icon: Icons.admin_panel_settings_rounded,
             foreground: AppColors.terracottaDeep,
@@ -979,7 +983,7 @@ class _AccountView extends StatelessWidget {
           const SizedBox(height: 12),
         ],
         if (PwaInstaller.isSupported && !PwaInstaller.isStandalone) ...[
-          PillButton(
+          SecondaryButton(
             label: 'Instalar la app',
             icon: Icons.install_mobile_rounded,
             foreground: AppColors.forestDeep,
@@ -989,7 +993,7 @@ class _AccountView extends StatelessWidget {
           ),
           const SizedBox(height: 12),
         ],
-        PillButton(
+        SecondaryButton(
           label: 'Cerrar sesión',
           icon: Icons.logout_rounded,
           foreground: AppColors.brick,
@@ -1034,14 +1038,17 @@ class _InfoRow extends StatelessWidget {
         children: [
           Text(
             label,
-            style: GoogleFonts.geist(color: AppColors.muted, fontSize: 14),
+            style: GoogleFonts.atkinsonHyperlegibleNext(
+              color: AppColors.muted,
+              fontSize: 14,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Align(
               alignment: Alignment.centerRight,
               child: DefaultTextStyle.merge(
-                style: GoogleFonts.geist(
+                style: GoogleFonts.atkinsonHyperlegibleNext(
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
                   color: AppColors.ink,

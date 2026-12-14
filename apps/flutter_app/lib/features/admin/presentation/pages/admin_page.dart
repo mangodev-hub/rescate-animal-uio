@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/brand_widgets.dart';
 import '../../../auth/domain/entities/app_user.dart';
@@ -194,7 +195,9 @@ class _AdminPageState extends State<AdminPage> {
     if ([radius, window, sim, wSev, wAge, wDist].contains(null)) {
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Revisa que todos los parámetros tengan números válidos.'),
+          content: Text(
+            'Revisa que todos los parámetros tengan números válidos.',
+          ),
         ),
       );
       return;
@@ -231,7 +234,7 @@ class _AdminPageState extends State<AdminPage> {
     final c = _controller;
 
     return Scaffold(
-      body: SoftBlobBackground(
+      body: PageBackground(
         child: SafeArea(
           child: RefreshIndicator(
             color: AppColors.leaf,
@@ -258,7 +261,7 @@ class _AdminPageState extends State<AdminPage> {
                             icon: const Icon(Icons.arrow_back_rounded),
                           ),
                           const SizedBox(width: 10),
-                          const StatusPill(
+                          const StatusTag(
                             label: 'Solo administrador',
                             icon: Icons.admin_panel_settings_rounded,
                             color: AppColors.terracottaDeep,
@@ -274,7 +277,7 @@ class _AdminPageState extends State<AdminPage> {
                       const SizedBox(height: 4),
                       Text(
                         'Indicadores de desempeño, umbrales de algoritmos y gestión de cuentas.',
-                        style: GoogleFonts.geist(
+                        style: GoogleFonts.atkinsonHyperlegibleNext(
                           color: AppColors.muted,
                           fontSize: 14.5,
                         ),
@@ -284,7 +287,7 @@ class _AdminPageState extends State<AdminPage> {
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
-                            SelectablePill(
+                            SelectableChip(
                               label: 'Indicadores',
                               icon: Icons.analytics_outlined,
                               selected: _tab == _AdminTab.indicadores,
@@ -292,7 +295,7 @@ class _AdminPageState extends State<AdminPage> {
                                   setState(() => _tab = _AdminTab.indicadores),
                             ),
                             const SizedBox(width: 8),
-                            SelectablePill(
+                            SelectableChip(
                               label: 'Parámetros',
                               icon: Icons.tune_rounded,
                               selected: _tab == _AdminTab.parametros,
@@ -300,7 +303,7 @@ class _AdminPageState extends State<AdminPage> {
                                   setState(() => _tab = _AdminTab.parametros),
                             ),
                             const SizedBox(width: 8),
-                            SelectablePill(
+                            SelectableChip(
                               label: 'Usuarios y roles',
                               icon: Icons.people_outline_rounded,
                               selected: _tab == _AdminTab.usuarios,
@@ -433,7 +436,9 @@ class _MetricsSection extends StatelessWidget {
               if (m.topZones.isEmpty)
                 Text(
                   'Aún no hay reportes registrados.',
-                  style: GoogleFonts.geist(color: AppColors.muted),
+                  style: GoogleFonts.atkinsonHyperlegibleNext(
+                    color: AppColors.muted,
+                  ),
                 )
               else
                 for (final z in m.topZones)
@@ -450,13 +455,13 @@ class _MetricsSection extends StatelessWidget {
                         Expanded(
                           child: Text(
                             z.sector,
-                            style: GoogleFonts.geist(
+                            style: GoogleFonts.atkinsonHyperlegibleNext(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
-                        StatusPill(
-                          label: '${z.count} caso(s)',
+                        StatusTag(
+                          label: countLabel(z.count, 'caso', 'casos'),
                           color: AppColors.forestDeep,
                           background: AppColors.forestSoft,
                         ),
@@ -510,7 +515,7 @@ class _KpiCard extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: GoogleFonts.geist(
+                    style: GoogleFonts.atkinsonHyperlegibleNext(
                       fontSize: 12.5,
                       color: AppColors.muted,
                     ),
@@ -518,7 +523,7 @@ class _KpiCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     value,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: GoogleFonts.overpass(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
                       color: AppColors.ink,
@@ -593,7 +598,9 @@ class _ConfigSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          const SectionLabel('Pesos de priorización multicriterio (se normalizan a 1)'),
+          const SectionLabel(
+            'Pesos de priorización multicriterio (se normalizan a 1)',
+          ),
           const SizedBox(height: 10),
           TextField(
             controller: weightSevCtrl,
@@ -625,7 +632,7 @@ class _ConfigSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          GradientButton(
+          PrimaryButton(
             label: 'Guardar parámetros',
             icon: Icons.save_rounded,
             loading: saving,
@@ -659,7 +666,7 @@ class _AccountsSection extends StatelessWidget {
           runSpacing: 8,
           children: [
             for (final f in AccountFilter.values)
-              SelectablePill(
+              SelectableChip(
                 label: f.label,
                 selected: f == c.filter,
                 onTap: () => c.changeFilter(f),
@@ -742,7 +749,7 @@ class _AccountCard extends StatelessWidget {
                     : AppColors.warm,
                 child: Text(
                   initials,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: GoogleFonts.overpass(
                     fontWeight: FontWeight.w800,
                     color: account.isVerified
                         ? AppColors.forestDeep
@@ -756,8 +763,10 @@ class _AccountCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      account.name.isEmpty ? 'Usuario sin nombre' : account.name,
-                      style: GoogleFonts.plusJakartaSans(
+                      account.name.isEmpty
+                          ? 'Usuario sin nombre'
+                          : account.name,
+                      style: GoogleFonts.overpass(
                         fontWeight: FontWeight.w700,
                         fontSize: 15.5,
                       ),
@@ -765,7 +774,7 @@ class _AccountCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       account.email,
-                      style: GoogleFonts.geist(
+                      style: GoogleFonts.atkinsonHyperlegibleNext(
                         color: AppColors.muted,
                         fontSize: 13,
                       ),
@@ -775,7 +784,7 @@ class _AccountCard extends StatelessWidget {
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        StatusPill(
+                        StatusTag(
                           label: account.role.label,
                           icon: account.role == UserRole.fundacion
                               ? Icons.home_work_rounded
@@ -784,13 +793,13 @@ class _AccountCard extends StatelessWidget {
                           background: AppColors.forestTint,
                         ),
                         account.isVerified
-                            ? const StatusPill(
+                            ? const StatusTag(
                                 label: 'Activa',
                                 icon: Icons.verified_rounded,
                                 color: AppColors.forestDeep,
                                 background: AppColors.forestSoft,
                               )
-                            : const StatusPill(
+                            : const StatusTag(
                                 label: 'Pendiente',
                                 icon: Icons.hourglass_top_rounded,
                                 color: AppColors.terracottaDeep,
@@ -818,7 +827,8 @@ class _AccountCard extends StatelessWidget {
           _Detail(
             icon: Icons.event_outlined,
             text:
-                'Registrada el ${formatDateTime(account.createdAt)} · ${account.reportsCount} reporte(s)',
+                'Registrada el ${formatDateTime(account.createdAt)}. '
+                '${account.reportsCount == 0 ? 'Sin reportes' : countLabel(account.reportsCount, 'reporte', 'reportes')}.',
           ),
           const SizedBox(height: 12),
           Row(
@@ -826,7 +836,7 @@ class _AccountCard extends StatelessWidget {
               if (account.role.requiresVerification) ...[
                 Expanded(
                   child: account.isVerified
-                      ? PillButton(
+                      ? SecondaryButton(
                           label: 'Retirar verificación',
                           icon: Icons.remove_moderator_outlined,
                           height: 44,
@@ -835,7 +845,7 @@ class _AccountCard extends StatelessWidget {
                           borderColor: AppColors.brickLine,
                           onPressed: busy ? null : onRevoke,
                         )
-                      : GradientButton(
+                      : PrimaryButton(
                           label: 'Verificar cuenta',
                           icon: Icons.verified_user_rounded,
                           height: 44,
@@ -846,7 +856,7 @@ class _AccountCard extends StatelessWidget {
                 const SizedBox(width: 8),
               ],
               Expanded(
-                child: PillButton(
+                child: SecondaryButton(
                   label: 'Editar rol',
                   icon: Icons.manage_accounts_rounded,
                   height: 44,
@@ -879,7 +889,7 @@ class _Detail extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: GoogleFonts.geist(
+              style: GoogleFonts.atkinsonHyperlegibleNext(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w500,
                 color: onTap != null ? AppColors.leaf : AppColors.ink,
@@ -908,7 +918,7 @@ class _EmptyAccounts extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
       decoration: BoxDecoration(
         color: AppColors.surface.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: Border.all(color: AppColors.line),
       ),
       child: Column(
@@ -922,7 +932,7 @@ class _EmptyAccounts extends StatelessWidget {
           Text(
             'No hay cuentas en esta vista.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.geist(
+            style: GoogleFonts.atkinsonHyperlegibleNext(
               color: AppColors.muted,
               fontWeight: FontWeight.w500,
             ),

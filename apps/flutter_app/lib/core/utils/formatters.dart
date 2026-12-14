@@ -12,7 +12,11 @@ String timeAgo(DateTime date, {DateTime? now}) {
 }
 
 String formatDateTime(DateTime date) =>
-    DateFormat("d MMM y · HH:mm", 'es').format(date.toLocal());
+    DateFormat("d MMM y, HH:mm", 'es').format(date.toLocal());
+
+/// «1 caso», «3 casos»: concuerda el sustantivo con la cantidad.
+String countLabel(int count, String singular, String plural) =>
+    '$count ${count == 1 ? singular : plural}';
 
 String formatDistance(num meters) => meters < 1000
     ? 'a ${meters.round()} m'
