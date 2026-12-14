@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "stack-diagram": {
+      "commit": "7165b892bfabc6541da626d64e2821d6e007f971",
+      "computedHash": "665cd1991a1e4eb4a756d429744c84674d1c058da3124e5144ae4f27252c5f3e",
+      "skillPath": "skills/stack-diagram/SKILL.md",
+      "source": "caru-ini/stack-diagram",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
