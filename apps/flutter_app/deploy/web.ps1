@@ -3,15 +3,15 @@
   Construye la PWA de producción y (opcional) la publica en Vercel.
 
 .DESCRIPTION
-  - Compila con la URL del backend de Cloud Run (API_URL).
+  - Compila con la URL del backend en Azure Container Apps (API_URL).
   - NUNCA incluye DEMO_PASSWORD: todo --dart-define queda legible en el JavaScript público.
   - Copia deploy/vercel.json a build/web (todas las rutas -> index.html para que abran
     los enlaces directos como /seguimiento/<código>, y sin caché en los archivos de arranque).
   - Conserva el enlace con el proyecto de Vercel (.vercel) entre compilaciones.
 
 .EXAMPLE
-  pwsh -File apps/flutter_app/deploy/web.ps1 -ApiUrl https://huellas-api-xxxx.us-east5.run.app
-  pwsh -File apps/flutter_app/deploy/web.ps1 -ApiUrl https://huellas-api-xxxx.us-east5.run.app -Deploy
+  pwsh -File apps/flutter_app/deploy/web.ps1 -ApiUrl https://huellas-api.xxxx.northcentralus.azurecontainerapps.io
+  pwsh -File apps/flutter_app/deploy/web.ps1 -ApiUrl https://huellas-api.xxxx.northcentralus.azurecontainerapps.io -Deploy
 #>
 param(
   [Parameter(Mandatory)] [string]$ApiUrl,
