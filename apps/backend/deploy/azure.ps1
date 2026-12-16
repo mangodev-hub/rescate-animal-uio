@@ -23,8 +23,9 @@
   pwsh -File apps/backend/deploy/azure.ps1 -AlwaysOn   # 1 réplica siempre encendida
 #>
 param(
-  # Debe ser una región permitida por tu suscripción; cerca de Supabase (AWS us-east-2, Ohio).
-  [string]$Location = "eastus2",
+  # Región permitida por Azure for Students (canadacentral, westus2, chilecentral, spaincentral,
+  # northcentralus); Chicago es la más cercana a Supabase (AWS us-east-2, Ohio).
+  [string]$Location = "northcentralus",
   [string]$ResourceGroup = "huellas-rg",
   [string]$App = "huellas-api",
   [string]$Environment = "huellas-env",
@@ -105,8 +106,25 @@ $acrServer = Invoke-Az acr show --name $acr --query loginServer --output tsv
 Write-Host "`n== 3/6 Imagen (Docker local -> $acrServer) ==" -ForegroundColor Cyan
 $image = "$acrServer/${App}:$(Get-Date -Format 'yyyyMMdd-HHmmss')"
 Invoke-Az acr login --name $acr --only-show-errors
-docker build --platform linux/amd64 -f "$repoRoot/apps/backend/Dockerfile" -t $image $repoRoot
-if ($LASTEXITCODE -ne 0) { throw "Falló docker build (¿está abierto Docker Desktop?)." }
+# Certificados raíz de confianza de Windows para la construcción: si un antivirus (Kaspersky,
+# ESET…) o un proxy analiza HTTPS, las descargas de npm y Hugging Face fallarían sin ellos.
+# Viajan como secreto de BuildKit: no quedan en la imagen. Son certificados públicos.
+$caFile = Join-Path ([IO.Path]::GetTempPath()) "huellas-ca-$([guid]::NewGuid()).pem"
+$pem = Get-ChildItem Cert:\LocalMachine\Root, Cert:\CurrentUser\Root |
+  Sort-Object Thumbprint -Unique |
+  ForEach-Object {
+    "-----BEGIN CERTIFICATE-----`n" +
+    ([Convert]::ToBase64String($_.RawData, "InsertLineBreaks") -replace "`r", "") +
+    "`n-----END CERTIFICATE-----`n"
+  }
+[IO.File]::WriteAllText($caFile, ($pem -join ""))
+try {
+  docker build --platform linux/amd64 --secret "id=extra_ca,src=$caFile" `
+    -f "$repoRoot/apps/backend/Dockerfile" -t $image $repoRoot
+  if ($LASTEXITCODE -ne 0) { throw "Falló docker build (¿está abierto Docker Desktop?)." }
+} finally {
+  Remove-Item $caFile -Force
+}
 docker push $image
 if ($LASTEXITCODE -ne 0) { throw "Falló docker push." }
 
@@ -130,7 +148,7 @@ $envVars = @(
 if ($CorsOrigin) { $envVars += "CORS_ORIGIN=$CorsOrigin" }
 elseif (-not $exists) { Write-Warning "Sin -CorsOrigin: la app web no podrá llamar a la API hasta volver a desplegar con su URL." }
 $minReplicas = if ($AlwaysOn) { 1 } else { 0 }
-$scale = @("--cpu", "0.5", "--memory", "1Gi", "--min-replicas", "$minReplicas", "--max-replicas", "2")
+$scale = @("--cpu", "0.5", "--memory", "1.0Gi", "--min-replicas", "$minReplicas", "--max-replicas", "2")
 
 # Los secretos viajan en archivos temporales («@archivo» los lee la CLI): así no pasan por
 # cmd.exe, que rompería caracteres como & o % de DATABASE_URL, ni quedan en la línea de comandos.
