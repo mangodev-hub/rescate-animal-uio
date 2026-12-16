@@ -3,7 +3,7 @@
 | Parte | Plataforma | URL resultante | Costo |
 |---|---|---|---|
 | Base de datos, Auth y Storage | Supabase (plan Free, AWS us-east-2) | `https://lcmgopunwrtdhuxdwfjk.supabase.co` | $0 |
-| Backend (Node + CLIP) | Azure Container Apps (eastus2) | `https://huellas-api.….eastus2.azurecontainerapps.io` | $0: ~5 USD/mes salen del crédito de Azure for Students |
+| Backend (Node + CLIP) | Azure Container Apps (northcentralus) | `https://huellas-api.….northcentralus.azurecontainerapps.io` | $0: ~5 USD/mes salen del crédito de Azure for Students |
 | PWA | Vercel (Hobby) | `https://<proyecto>.vercel.app` | $0 |
 | Correos de Auth | Brevo (SMTP, plan Free) | — | $0 (300 correos/día) |
 
@@ -33,7 +33,7 @@ pwsh -File apps/backend/deploy/azure.ps1
 - Si cambian esos valores en el `.env`, vuelve a desplegar con `-UpdateSecrets`.
 - **Región no permitida:** las suscripciones de estudiante solo admiten algunas regiones. Si falla con `RequestDisallowedByAzure`, mira cuáles tienes con
   `az policy assignment list --disable-scope-strict-match --query "[].parameters.listOfAllowedLocations.value" -o tsv`
-  y repite con `-Location <región>` (por ejemplo `centralus` o `eastus`).
+  y repite con `-Location <región>` (por ejemplo `canadacentral` o `westus2`).
 
 ### 3. PWA en Vercel
 1. `npx vercel login`.
