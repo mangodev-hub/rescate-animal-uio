@@ -3,8 +3,8 @@
 | Parte | Plataforma | URL resultante | Costo |
 |---|---|---|---|
 | Base de datos, Auth y Storage | Supabase (plan Free, AWS us-east-2) | `https://lcmgopunwrtdhuxdwfjk.supabase.co` | $0 |
-| Backend (Node + CLIP) | Azure Container Apps (northcentralus) | `https://huellas-api.….northcentralus.azurecontainerapps.io` | $0: ~5 USD/mes salen del crédito de Azure for Students |
-| PWA | Vercel (Hobby) | `https://<proyecto>.vercel.app` | $0 |
+| Backend (Node + CLIP) | Azure Container Apps (northcentralus) | `https://huellas-api.victorioussand-2af908d9.northcentralus.azurecontainerapps.io` | $0: ~5 USD/mes salen del crédito de Azure for Students |
+| PWA | Vercel (Hobby) | `https://huellas-uio-eta.vercel.app` | $0 |
 | Correos de Auth | Brevo (SMTP, plan Free) | — | $0 (300 correos/día) |
 
 ## Protección de costos
@@ -41,19 +41,28 @@ pwsh -File apps/backend/deploy/azure.ps1
    ```powershell
    pwsh -File apps/flutter_app/deploy/web.ps1 -ApiUrl https://huellas-api.….azurecontainerapps.io
    ```
-3. Primera publicación (interactiva). Desde `apps/flutter_app`, ejecuta `npx vercel deploy build/web --prod`. Responde «no» a enlazar un proyecto existente, ponle de nombre `huellas-uio` y acepta los demás valores por defecto.
+3. Primera publicación. Desde `apps/flutter_app/build/web`:
+   ```powershell
+   npx vercel link --yes --project huellas-uio
+   npx vercel git disconnect --confirm-name huellas-uio
+   Remove-Item .env.local, .gitignore -ErrorAction SilentlyContinue
+   npx vercel deploy --prod --yes
+   ```
+   - `vercel link` conecta solo el repositorio de GitHub: hay que **desconectarlo**, o cada `git push` intentaría desplegar el repositorio entero y podría reemplazar la PWA.
+   - También deja un `.env.local` con un token en la carpeta a publicar: bórralo antes de desplegar.
+   - Si el nombre ya existe, Vercel agrega un sufijo: la URL real sale al final del despliegue (aquí, `https://huellas-uio-eta.vercel.app`).
 4. A partir de aquí, cada nueva versión se publica con el script anterior más `-Deploy`.
 
 ### 4. Permitir la PWA en el backend (CORS)
 Vuelve a desplegar con la URL de Vercel (se recuerda en los despliegues siguientes):
 ```powershell
-pwsh -File apps/backend/deploy/azure.ps1 -CorsOrigin https://huellas-uio.vercel.app
+pwsh -File apps/backend/deploy/azure.ps1 -CorsOrigin https://huellas-uio-eta.vercel.app
 ```
 
 ### 5. Supabase
 1. *Authentication → URL Configuration*:
-   - *Site URL*: `https://huellas-uio.vercel.app`.
-   - *Redirect URLs*: agrega `https://huellas-uio.vercel.app/**`.
+   - *Site URL*: `https://huellas-uio-eta.vercel.app`.
+   - *Redirect URLs*: agrega `https://huellas-uio-eta.vercel.app/**`.
 2. *Authentication → Emails → SMTP Settings* (Brevo):
    - Host `smtp-relay.brevo.com`, puerto `587`.
    - Usuario: el **login SMTP** de Brevo (*SMTP & API*). Contraseña: una **SMTP key** nueva.
@@ -61,7 +70,7 @@ pwsh -File apps/backend/deploy/azure.ps1 -CorsOrigin https://huellas-uio.vercel.
 3. Borra los datos de prueba y cambia la contraseña del ADMIN.
 
 ### 6. Login social
-- **Google** (*APIs y servicios → Credenciales → tu cliente OAuth*): agrega `https://huellas-uio.vercel.app` en *Orígenes de JavaScript autorizados*. La URI de redirección sigue siendo la de Supabase (`…supabase.co/auth/v1/callback`).
+- **Google** (*APIs y servicios → Credenciales → tu cliente OAuth*): agrega `https://huellas-uio-eta.vercel.app` en *Orígenes de JavaScript autorizados*. La URI de redirección sigue siendo la de Supabase (`…supabase.co/auth/v1/callback`).
 - **Facebook** (Meta for Developers): agrega el dominio de Vercel y una URL de política de privacidad, y pasa la app a modo **Live**.
 
 ### 7. Mantenimiento
