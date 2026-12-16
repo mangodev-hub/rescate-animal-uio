@@ -1,4 +1,4 @@
-# Imagen de producción del backend (Google Cloud Run).
+# Imagen de producción del backend (Azure Container Apps).
 # Se construye desde la RAÍZ del repositorio, porque usa el pnpm-lock.yaml del monorepo:
 #   docker build -f apps/backend/Dockerfile -t huellas-api .
 # Guía: docs/DESPLIEGUE.md
@@ -19,7 +19,7 @@ WORKDIR /app
 
 # 1) Dependencias (capa en caché mientras no cambie el lockfile).
 #    En la misma capa se borran el almacén de pnpm (duplicaba ~1 GB) y los binarios de
-#    onnxruntime que Cloud Run no usa: otras plataformas y los proveedores de GPU
+#    onnxruntime que el contenedor no usa: otras plataformas y los proveedores de GPU
 #    (CUDA/TensorRT). Así la imagen baja de ~3,6 GB a menos de la mitad.
 COPY --chown=node:node pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY --chown=node:node apps/backend/package.json apps/backend/package.json
@@ -41,9 +41,9 @@ RUN pnpm exec prisma generate
 ENV CLIP_DTYPE=q8
 RUN node -e "import('@huggingface/transformers').then(({ pipeline }) => pipeline('zero-shot-image-classification', 'Xenova/clip-vit-base-patch32', { dtype: process.env.CLIP_DTYPE })).then(() => console.log('Modelo CLIP descargado'))"
 
-# Cloud Run define PORT (8080) y pasa por un proxy: TRUST_PROXY=1 lee la IP real del cliente
+# Escucha en 8080 detrás del proxy de Container Apps: TRUST_PROXY=1 lee la IP real del cliente
 # para los límites de peticiones. Los secretos (DATABASE_URL, SUPABASE_SECRET_KEY…)
-# NO van en la imagen: se inyectan desde Secret Manager al desplegar.
+# NO van en la imagen: se inyectan como secretos de Container Apps al desplegar.
 ENV NODE_ENV=production \
     TRUST_PROXY=1 \
     PORT=8080
